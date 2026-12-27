@@ -1,4 +1,4 @@
-import type { DiscoverRow, Genre, RecommendationRow, RecommendedGame, RisingGame } from '@steamlo/shared'
+import type { BrowseResponse, DiscoverRow, Genre, RecommendationRow, RecommendedGame, RisingGame } from '@steamlo/shared'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Carousel } from '../components/Carousel'
@@ -169,24 +169,25 @@ function RecommendationCard({ game }: { game: RecommendedGame }) {
  */
 function Browse({ note }: { note: ReactNode }) {
   const [genres, setGenres] = useState<Genre[]>([])
-  const [allGenres, setAllGenres] = useState<Genre[]>([])
   const browse = useAsync(`browse:${genres.join(',')}`, (signal) => api.browse(genres, signal), { cache: true })
 
-  // Keep the chips on screen while a new filter loads (updated during render, React's derived-state pattern).
-  const loadedGenres = browse.status === 'success' ? browse.data.genres : null
-  if (loadedGenres && loadedGenres !== allGenres) setAllGenres(loadedGenres)
+  // The last results stay on screen (fading out) while a new filter loads, then the new ones fade in.
+  // Updated during render: React's pattern for state derived from a changing value.
+  const [shown, setShown] = useState<{ data: BrowseResponse; genres: Genre[] } | null>(null)
+  if (browse.status === 'success' && shown?.data !== browse.data) setShown({ data: browse.data, genres })
+  const leaving = browse.status === 'loading' && shown !== null
 
   const toggle = (genre: Genre) =>
     setGenres((current) => (current.includes(genre) ? current.filter((g) => g !== genre) : [...current, genre]))
 
   const subtitle =
-    browse.status !== 'success'
+    shown === null
       ? null
-      : browse.data.mode === 'rising'
-        ? `Gaining players fastest over the last day · updated ${timeFormat.format(new Date(browse.data.updatedAt))}`
-        : browse.data.mode === 'chart'
+      : shown.data.mode === 'rising'
+        ? `Gaining players fastest over the last day · updated ${timeFormat.format(new Date(shown.data.updatedAt))}`
+        : shown.data.mode === 'chart'
           ? 'Climbing Steam’s most played chart this week'
-          : `Popular in ${genres.join(', ')}`
+          : `Popular in ${shown.genres.join(', ')}`
 
   return (
     <>
@@ -195,10 +196,10 @@ function Browse({ note }: { note: ReactNode }) {
         <GenreHelp />
       </p>
 
-      {allGenres.length > 0 && (
+      {shown && (
         <div className="chip-group browse-genres" role="group" aria-label="Genres">
           <span className="chip-label">Genres</span>
-          {allGenres.map((genre) => (
+          {shown.data.genres.map((genre) => (
             <button
               key={genre}
               type="button"
@@ -220,21 +221,32 @@ function Browse({ note }: { note: ReactNode }) {
 
       <section className="trending" aria-labelledby="browse-title">
         <div className="section-header">
-          <h2 id="browse-title">{genres.length > 0 ? 'By genre' : 'Rising now'}</h2>
+          <h2 id="browse-title">{shown && shown.genres.length > 0 ? 'By genre' : 'Rising now'}</h2>
           {subtitle && <span className="muted">{subtitle}</span>}
         </div>
-        {browse.status === 'loading' && <Spinner label="Loading games" />}
+        {browse.status === 'loading' && !shown && <Spinner label="Loading games" />}
         {browse.status === 'error' && <ErrorMessage error={browse.error} onRetry={browse.retry} />}
-        {browse.status === 'success' &&
-          (browse.data.games.length === 0 ? (
-            <p className="muted">Nothing here right now. Try other genres, or check back in a few hours.</p>
-          ) : (
-            <ol className="trending-grid">
-              {browse.data.games.map((game) => (
-                <BrowseCard key={game.appId} game={game} />
-              ))}
-            </ol>
-          ))}
+        {browse.status !== 'error' && shown && (
+          <div className="browse-results" aria-busy={leaving}>
+            {/* Keyed by filter, so each new set of games mounts and fades in. */}
+            <div key={shown.genres.join(',')} className={`browse-set${leaving ? ' is-leaving' : ''}`}>
+              {shown.data.games.length === 0 ? (
+                <p className="muted">Nothing here right now. Try other genres, or check back in a few hours.</p>
+              ) : (
+                <ol className="trending-grid">
+                  {shown.data.games.map((game) => (
+                    <BrowseCard key={game.appId} game={game} />
+                  ))}
+                </ol>
+              )}
+            </div>
+            {leaving && (
+              <div className="browse-pending">
+                <Spinner label="Loading games" />
+              </div>
+            )}
+          </div>
+        )}
       </section>
     </>
   )

@@ -627,6 +627,43 @@ button {
   margin-bottom: 0.5rem;
 }
 
+/* Changing the genre filter: old games fade out, new ones fade in. */
+.browse-results {
+  position: relative;
+}
+
+.browse-set {
+  transition: opacity 180ms ease;
+  animation: browse-in 240ms ease-out;
+}
+
+.browse-set.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes browse-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Only shows if loading outlasts the fade, so quick switches never flash a spinner. */
+.browse-pending {
+  position: absolute;
+  inset: 0 0 auto;
+  padding-top: 2rem;
+  animation: browse-in 200ms ease-out 500ms backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .browse-set,
+  .browse-pending {
+    transition: none;
+    animation: none;
+  }
+}
+
 .rec-genre {
   padding: 0.05rem 0.6rem;
   border-radius: 999px;
