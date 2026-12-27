@@ -30,7 +30,7 @@ type Handler = (path: string, init: RequestInit) => Response | undefined
 
 const notFound = () => Response.json({ error: { code: 'not_found', message: 'nope' } }, { status: 404 })
 
-const noProviders = { google: null, steam: false, discord: null }
+const noProviders = { google: null, steam: false, discord: null, inviteOnly: false }
 
 /** Fake API. Unhandled paths 404, and /providers defaults to no third-party sign-in. */
 function mockServer(handler: Handler) {
@@ -65,6 +65,41 @@ afterEach(() => {
 })
 
 describe('AccountPanel', () => {
+  it('in a private beta, takes an invite from the link and sends it with sign-up', async () => {
+    window.history.replaceState(null, '', '/account?invite=BETA-123')
+    const fetch = mockServer((path) => {
+      if (path === '/api/auth/providers') return Response.json({ ...noProviders, inviteOnly: true })
+      if (path === '/api/auth/signup') return Response.json({ verificationRequired: true, email: 'player@example.com' }, { status: 202 })
+    })
+    const u = userEvent.setup()
+    renderPanel()
+
+    const invite = await screen.findByLabelText('Invite code')
+    expect((invite as HTMLInputElement).value).toBe('BETA-123')
+    expect(screen.getByText(/New accounts need an invite code/)).toBeTruthy()
+
+    await u.clear(invite)
+    await u.type(invite, 'TYPED-456')
+    await u.click(screen.getByRole('button', { name: 'Create an account' }))
+    await u.type(screen.getByLabelText('Email'), 'player@example.com')
+    await u.type(screen.getByLabelText('Password'), 'correct horse battery')
+    await u.click(screen.getByRole('button', { name: 'Create account' }))
+
+    await screen.findByLabelText(/code/i, { selector: 'input:not([autocomplete=off])' })
+    const signup = fetch.mock.calls.find(([p]) => p === '/api/auth/signup')!
+    expect((signup[1]!.headers as Record<string, string>)['X-Invite-Code']).toBe('TYPED-456')
+    // Kept for the Steam and Discord round trips.
+    expect(localStorage.getItem('steamlo.invite')).toBe('TYPED-456')
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('hides the invite field when sign-up is open', async () => {
+    mockServer(() => undefined)
+    renderPanel()
+    await screen.findByRole('button', { name: 'Create an account' })
+    expect(screen.queryByLabelText('Invite code')).toBeNull()
+  })
+
   it('creating a password account asks for the emailed code, then signs in', async () => {
     const fetch = mockServer((path) => {
       if (path === '/api/auth/signup') return Response.json({ verificationRequired: true, email: 'player@example.com' }, { status: 202 })

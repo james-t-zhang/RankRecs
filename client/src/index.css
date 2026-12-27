@@ -2479,3 +2479,20 @@ li,
     transition: none;
   }
 }
+
+/* Private beta notice with the invite code field, above the sign-in forms. */
+.invite-box {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface-hover);
+}
+
+.invite-box p {
+  margin: 0;
+  font-size: 0.9375rem;
+}

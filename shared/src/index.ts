@@ -347,6 +347,8 @@ export interface AuthProviders {
   /** Steam OpenID needs no client registration, so it is always available. */
   steam: boolean;
   discord: { clientId: string } | null;
+  /** Private beta: new accounts need an invite code, sent as the X-Invite-Code header. */
+  inviteOnly: boolean;
 }
 
 /**

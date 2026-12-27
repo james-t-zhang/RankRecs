@@ -87,6 +87,8 @@ export interface AuthServiceDeps {
   google?: GoogleVerifier | null;
   steam?: SteamVerifier | null;
   discord?: DiscordExchanger | null;
+  /** Private beta: new accounts need one of these. Empty: sign-up is open. */
+  inviteCodes?: readonly string[];
   now?: () => Date;
 }
 
@@ -96,8 +98,21 @@ export function createAuthService({
   google = null,
   steam = null,
   discord = null,
+  inviteCodes = [],
   now = () => new Date(),
 }: AuthServiceDeps) {
+  const invites = new Set(inviteCodes.map((c) => c.trim().toLowerCase()));
+
+  /** Throws unless sign-up is open or `invite` is a valid code. Called only where an account is created. */
+  function assertInvite(invite: unknown) {
+    if (invites.size === 0) return;
+    const code = typeof invite === 'string' ? invite.trim().toLowerCase() : '';
+    if (!code) {
+      throw new HttpError(403, 'invite_required', 'Steamlo is in a private beta: creating an account needs an invite code.');
+    }
+    if (!invites.has(code)) throw new HttpError(403, 'invite_invalid', 'That invite code isn’t valid. Check it and try again.');
+  }
+
   async function startSession(user: User): Promise<AuthSession> {
     const token = newSessionToken();
     const expiresAt = new Date(now().getTime() + SESSION_TTL_MS);
@@ -193,7 +208,7 @@ export function createAuthService({
    * Returning users are matched by provider account id. Otherwise a verified email links to
    * (or creates) the account with that email, and a provider without one creates a new account.
    */
-  async function signInWithIdentity(identity: ExternalIdentity): Promise<AuthSession> {
+  async function signInWithIdentity(identity: ExternalIdentity, invite: unknown): Promise<AuthSession> {
     const { name, field } = PROVIDERS[identity.provider];
     const linked = await db.user.findUnique({ where: byProviderId(identity.provider, identity.id) });
     if (linked) {
@@ -218,6 +233,7 @@ export function createAuthService({
       return startSession(updated);
     }
 
+    assertInvite(invite);
     const created = await db.user.create({
       data: {
         [field]: identity.id,
@@ -270,8 +286,9 @@ export function createAuthService({
      * until the code is entered. Re-signing up with an unverified email replaces its password,
      * so nobody can squat an address they don't own.
      */
-    async signUp(emailInput: unknown, passwordInput: unknown): Promise<VerificationRequired> {
+    async signUp(emailInput: unknown, passwordInput: unknown, invite?: unknown): Promise<VerificationRequired> {
       const email = normalizeEmail(emailInput);
+      assertInvite(invite);
       const passwordHash = await hashPassword(validatePassword(passwordInput));
 
       const existing = await db.user.findUnique({ where: { email } });
@@ -322,7 +339,7 @@ export function createAuthService({
       await sendCode(normalizeEmail(emailInput), EmailCodePurpose.SIGN_IN, 'throw');
     },
 
-    async verifyEmailCode(emailInput: unknown, codeInput: unknown): Promise<AuthSession> {
+    async verifyEmailCode(emailInput: unknown, codeInput: unknown, invite?: unknown): Promise<AuthSession> {
       const email = normalizeEmail(emailInput);
       const code = typeof codeInput === 'string' ? codeInput.replace(/\s/g, '') : '';
       if (!new RegExp(`^\\d{${EMAIL_CODE_LENGTH}}$`).test(code)) throw invalidCode();
@@ -341,6 +358,10 @@ export function createAuthService({
       if (counted.count === 0) throw invalidCode();
       if (!safeEqualHex(record.codeHash, hashEmailCode(email, code))) throw invalidCode();
 
+      // A new account needs an invite. Checked before the code is used up, so it can be retried with one.
+      const existing = await db.user.findUnique({ where: { email } });
+      if (!existing) assertInvite(invite);
+
       // Single use: only one concurrent request can consume it.
       const consumed = await db.emailCode.updateMany({
         where: { id: record.id, consumedAt: null },
@@ -349,7 +370,6 @@ export function createAuthService({
       if (consumed.count === 0) throw invalidCode();
 
       // A correct code proves the user controls the inbox.
-      const existing = await db.user.findUnique({ where: { email } });
       let user: User;
       if (!existing) {
         user = await db.user.create({ data: { email, emailVerifiedAt: now() } });
@@ -370,8 +390,8 @@ export function createAuthService({
     },
 
     /** Signs in (or signs up) with Google, Steam or Discord. */
-    async signInWith(provider: OAuthProvider, body: Record<string, unknown>): Promise<AuthSession> {
-      return signInWithIdentity(await identify(provider, body));
+    async signInWith(provider: OAuthProvider, body: Record<string, unknown>, invite?: unknown): Promise<AuthSession> {
+      return signInWithIdentity(await identify(provider, body), invite);
     },
 
     /** Links Google, Steam or Discord to the signed-in account. */

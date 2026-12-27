@@ -22,6 +22,9 @@ function body<T>(req: Request): Partial<Record<keyof T, unknown>> {
   return (req.body && typeof req.body === 'object' ? req.body : {}) as Partial<Record<keyof T, unknown>>;
 }
 
+/** The private-beta invite code, sent as a header so it survives provider redirects unchanged. */
+const invite = (req: Request) => req.get('x-invite-code');
+
 const OAUTH_PROVIDERS: readonly OAuthProvider[] = ['google', 'steam', 'discord'];
 
 export function authRouter(auth: AuthService, rateLimitPerWindow: number, providers: AuthProviders) {
@@ -48,7 +51,7 @@ export function authRouter(auth: AuthService, rateLimitPerWindow: number, provid
   // POST /api/auth/signup { email, password } -> 202, emails a verification code
   router.post('/signup', limiter, async (req, res) => {
     const { email, password } = body<SignUpRequest>(req);
-    res.status(202).json((await auth.signUp(email, password)) satisfies VerificationRequired);
+    res.status(202).json((await auth.signUp(email, password, invite(req))) satisfies VerificationRequired);
   });
 
   // POST /api/auth/signin { email, password } -> 200 session, or 202 if the email still needs verifying
@@ -63,7 +66,7 @@ export function authRouter(auth: AuthService, rateLimitPerWindow: number, provid
   // POST /api/auth/discord { code, redirectUri }
   for (const provider of OAUTH_PROVIDERS) {
     router.post(`/${provider}`, limiter, async (req, res) => {
-      res.json((await auth.signInWith(provider, body<OAuthRequestBodies[typeof provider]>(req))) satisfies AuthSession);
+      res.json((await auth.signInWith(provider, body<OAuthRequestBodies[typeof provider]>(req), invite(req))) satisfies AuthSession);
     });
   }
 
@@ -76,7 +79,7 @@ export function authRouter(auth: AuthService, rateLimitPerWindow: number, provid
   // POST /api/auth/code/verify { email, code }
   router.post('/code/verify', limiter, async (req, res) => {
     const { email, code } = body<EmailCodeVerifyRequest>(req);
-    res.json((await auth.verifyEmailCode(email, code)) satisfies AuthSession);
+    res.json((await auth.verifyEmailCode(email, code, invite(req))) satisfies AuthSession);
   });
 
   // Everything below needs a signed-in user.

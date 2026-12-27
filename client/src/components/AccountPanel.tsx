@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent, type Ref } from 'react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useAsync } from '../lib/hooks'
+import { setInvite, takeInviteFromUrl } from '../lib/invite'
 import { startDiscord, startSteam } from '../lib/oauth'
 import { describedBy } from '../lib/aria'
 import { FormAction, FormError, Steps } from './Form'
@@ -100,6 +101,7 @@ function SignIn() {
   return (
     <>
       <h2>{creating && method === 'password' ? 'Create your account' : 'Sign in'}</h2>
+      {available?.inviteOnly && <InviteField />}
       <div className="tabs" role="tablist" aria-label="Sign-in method">
         <button type="button" role="tab" aria-selected={method === 'password'} onClick={() => setMethod('password')}>
           Email &amp; Password
@@ -149,6 +151,35 @@ function SignIn() {
         </>
       )}
     </>
+  )
+}
+
+/** Private beta: an invite code for new accounts, from a shared link or typed in. */
+function InviteField() {
+  const [code, setCode] = useState(() => takeInviteFromUrl(window.location.search))
+  return (
+    <div className="invite-box">
+      <p>
+        <strong>Steamlo is in a private beta.</strong> New accounts need an invite code. Already have an account? Just
+        sign in.
+      </p>
+      <label className="field">
+        <span>Invite code</span>
+        <input
+          type="text"
+          className="text-input"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          maxLength={64}
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value)
+            setInvite(e.target.value)
+          }}
+        />
+      </label>
+    </div>
   )
 }
 

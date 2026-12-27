@@ -1,6 +1,7 @@
 import type { ApiError } from '@steamlo/shared';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
+import helmet from 'helmet';
 import { createDiscordExchanger, type DiscordExchanger } from './auth/discord';
 import { createGoogleVerifier, type GoogleVerifier } from './auth/google';
 import { createMailer, type Mailer } from './auth/mailer';
@@ -38,6 +39,8 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 export interface AppOptions {
   db?: Db;
   mailer?: Mailer;
+  /** Private-beta invite codes. Defaults to config.inviteCodes (empty: open sign-up). */
+  inviteCodes?: string[];
   /** Overrides Google sign-in: a verifier, or null to disable it. Defaults to config.googleClientId. */
   google?: { clientId: string; verify: GoogleVerifier } | null;
   /** Overrides Steam sign-in. Defaults to real OpenID verification for config.corsOrigins. */
@@ -82,10 +85,13 @@ export function createApp(options: AppOptions = {}) {
     google: google?.verify ?? null,
     steam,
     discord: discord?.exchange ?? null,
+    inviteCodes: options.inviteCodes ?? config.inviteCodes,
   });
 
   const app = express();
   app.disable('x-powered-by');
+  // Security headers. The API only serves JSON, so its CSP can forbid everything.
+  app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } }));
   if (config.trustProxy) app.set('trust proxy', 1);
   app.use(cors({ origin: config.corsOrigins }));
   app.use(express.json({ limit: '10kb' }));
@@ -98,6 +104,7 @@ export function createApp(options: AppOptions = {}) {
     authRouter(auth, options.authRateLimit ?? config.authRateLimit, {
       google: google ? { clientId: google.clientId } : null,
       steam: steam !== null,
+      inviteOnly: (options.inviteCodes ?? config.inviteCodes).length > 0,
       discord: discord ? { clientId: discord.clientId } : null,
     }),
   );

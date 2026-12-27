@@ -25,6 +25,8 @@ import type {
   VerificationRequired,
 } from '@steamlo/shared'
 
+import { getInvite } from './invite'
+
 const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 export class ApiRequestError extends Error {
@@ -57,6 +59,9 @@ async function request<T>(path: string, { method = 'GET', body, signal }: Reques
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (authToken) headers.Authorization = `Bearer ${authToken}`
+  // Private beta: lets the server create a new account. Ignored for existing ones.
+  const invite = path.startsWith('/api/auth/') ? getInvite() : ''
+  if (invite) headers['X-Invite-Code'] = invite
 
   let res: Response
   try {

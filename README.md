@@ -72,6 +72,8 @@ People can't reliably say a game "is a 73", but they can say which of two games 
 - **Discord sign-in asks only for `identify email`**: no servers, friends or messages. The client secret stays on the server, the access token is read once and then revoked, and an email is only used for linking if Discord has verified it.
 - **Login CSRF protection**: Steam and Discord redirects carry a random `state` saved in the tab before leaving, so a sign-in response planted from elsewhere is ignored.
 - **Account takeover protection**: if someone signs up with an email they don't own, the account stays unverified. When the real owner later signs in with an email code or Google, the unverified password is discarded.
+- **Security headers**: the API sends Helmet's headers (HSTS, nosniff, no framing) with a Content Security Policy that allows nothing, since it only serves JSON. Production client builds carry their own CSP: scripts only from Steamlo and Google's sign-in button (the inline theme script is allowed by hash, computed at build time), images only from Steam, Google and Discord, and connections only to the API.
+- **Private beta**: with `BETA_INVITE_CODES` set, creating an account (by password, email code, Google, Steam or Discord) needs one of the codes. Existing accounts sign in as usual. Codes can be shared as a link (`/account?invite=CODE`); the client keeps the code through the Steam and Discord redirects and sends it as an `X-Invite-Code` header. It is checked only at the moment an account would be created, so it reveals nothing about which emails are registered.
 
 ## Getting Started
 
@@ -150,7 +152,7 @@ All errors use the shape `{ "error": { "code": string, "message": string } }`.
 | PUT 🔒 | `/api/auth/password` | `{ newPassword, currentPassword? }` | Add or change the password |
 | POST 🔒 | `/api/auth/signout` | | End this session |
 
-Status codes: `400` invalid input, `401` not signed in or wrong credentials, `404` unknown app or user, `409` email already registered or provider account already linked, `429` rate limited, `502` Steam unavailable, `503` API key not configured.
+Status codes: `400` invalid input, `401` not signed in or wrong credentials, `404` unknown app or user, `403` invite code missing or invalid (private beta), `409` email already registered or provider account already linked, `429` rate limited, `502` Steam unavailable, `503` API key not configured.
 
 ## License
 

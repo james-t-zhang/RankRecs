@@ -318,10 +318,15 @@ describe.skipIf(!hasDb)('auth', () => {
 
     it('advertises the client ID so the client can show the button', async () => {
       const res = await request(app).get('/api/auth/providers');
-      expect(res.body).toEqual({ google: { clientId: 'test-client' }, steam: true, discord: { clientId: 'discord-client' } });
+      expect(res.body).toEqual({
+        google: { clientId: 'test-client' },
+        steam: true,
+        discord: { clientId: 'discord-client' },
+        inviteOnly: false,
+      });
 
       const disabled = createApp({ db, mailer, google: null, steam: null, discord: null });
-      expect((await request(disabled).get('/api/auth/providers')).body).toEqual({ google: null, steam: false, discord: null });
+      expect((await request(disabled).get('/api/auth/providers')).body).toEqual({ google: null, steam: false, discord: null, inviteOnly: false });
       expect((await request(disabled).post('/api/auth/google').send({ idToken: 'x' })).status).toBe(503);
       expect((await request(disabled).post('/api/auth/steam').send({ params: {} })).status).toBe(503);
       expect((await request(disabled).post('/api/auth/discord').send({ code: 'x' })).status).toBe(503);
@@ -542,5 +547,79 @@ describe.skipIf(!hasDb)('auth', () => {
     const res = await attempt();
     expect(res.status).toBe(429);
     expect(res.body.error.code).toBe('too_many_requests');
+  });
+});
+
+describe.skipIf(!hasDb)('private beta invites', () => {
+  const beta = createApp({
+    db,
+    mailer,
+    authRateLimit: 1000,
+    inviteCodes: ['Steamlo-Beta-7Q4X'],
+    google: { clientId: 'test-client', verify: fakeGoogle },
+    steam: fakeSteam,
+    discord: null,
+  });
+  const post = (path: string, body: object, invite?: string) => {
+    const req = request(beta).post(path);
+    return (invite === undefined ? req : req.set('X-Invite-Code', invite)).send(body);
+  };
+
+  beforeEach(async () => {
+    sent.length = 0;
+    googleProfiles.clear();
+    steamProfiles.clear();
+    await db.$executeRawUnsafe('TRUNCATE "Session", "EmailCode", "User" CASCADE');
+  });
+
+  it('says sign-up is invite only', async () => {
+    expect((await request(beta).get('/api/auth/providers')).body.inviteOnly).toBe(true);
+  });
+
+  it('needs a valid invite to sign up with a password, ignoring case and spaces', async () => {
+    const missing = await post('/api/auth/signup', { email: EMAIL, password: PASSWORD });
+    expect([missing.status, missing.body.error.code]).toEqual([403, 'invite_required']);
+    const wrong = await post('/api/auth/signup', { email: EMAIL, password: PASSWORD }, 'guess');
+    expect([wrong.status, wrong.body.error.code]).toEqual([403, 'invite_invalid']);
+    expect(await db.user.count()).toBe(0);
+    expect(sent).toHaveLength(0);
+
+    expect((await post('/api/auth/signup', { email: EMAIL, password: PASSWORD }, ' steamlo-beta-7q4x ')).status).toBe(202);
+    // Verifying the new account's email needs no invite: the account already exists.
+    expect((await post('/api/auth/code/verify', { email: EMAIL, code: lastCode() })).status).toBe(200);
+  });
+
+  it('needs an invite for a new passwordless account, without using up the code', async () => {
+    expect((await post('/api/auth/code', { email: EMAIL })).status).toBe(202);
+    const code = lastCode();
+    const res = await post('/api/auth/code/verify', { email: EMAIL, code });
+    expect([res.status, res.body.error.code]).toEqual([403, 'invite_required']);
+    expect((await post('/api/auth/code/verify', { email: EMAIL, code }, 'Steamlo-Beta-7Q4X')).status).toBe(200);
+  });
+
+  it('needs an invite for a new provider account, but not for existing accounts', async () => {
+    steamProfiles.set('gabe', steamProfile());
+    const blocked = await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } });
+    expect([blocked.status, blocked.body.error.code]).toEqual([403, 'invite_required']);
+    expect((await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } }, 'Steamlo-Beta-7Q4X')).status).toBe(200);
+    // Signing in again later needs nothing.
+    expect((await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } })).status).toBe(200);
+
+    // An existing email account can add Google by signing in with it, no invite needed.
+    await post('/api/auth/signup', { email: EMAIL, password: PASSWORD }, 'Steamlo-Beta-7Q4X');
+    await post('/api/auth/code/verify', { email: EMAIL, code: lastCode() });
+    googleProfiles.set('ada', googleProfile());
+    expect((await post('/api/auth/google', { idToken: 'ada' })).status).toBe(200);
+    // And existing accounts sign in with a password as usual.
+    expect((await post('/api/auth/signin', { email: EMAIL, password: PASSWORD })).status).toBe(200);
+  });
+});
+
+describe('security headers', () => {
+  it('sends helmet headers with a locked-down CSP', async () => {
+    const res = await request(createApp({ db, mailer, google: null, steam: null, discord: null })).get('/api/health');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBeDefined();
   });
 });

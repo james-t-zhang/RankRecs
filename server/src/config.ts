@@ -28,4 +28,9 @@ export const config = {
   discordClientSecret: process.env.DISCORD_CLIENT_SECRET || null,
   /** Max auth requests (sign in, sign up, codes) per IP per 15 minutes. */
   authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 30,
+  /**
+   * Private beta: creating an account needs one of these codes (comma-separated). Existing accounts
+   * sign in as usual. Unset: anyone can sign up.
+   */
+  inviteCodes: parseList(process.env.BETA_INVITE_CODES, []),
 } as const;
