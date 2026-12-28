@@ -29,8 +29,10 @@ export const config = {
   /** Max auth requests (sign in, sign up, codes) per IP per 15 minutes. */
   authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 30,
   /**
-   * Private beta: creating an account needs one of these codes (comma-separated). Existing accounts
-   * sign in as usual. Unset: anyone can sign up.
+   * Private beta: new accounts need an invite (`npm run invite`), and signed-out visitors get
+   * nothing but sign-in. Unset: the app is open to everyone.
    */
-  inviteCodes: parseList(process.env.BETA_INVITE_CODES, []),
+  privateBeta: process.env.PRIVATE_BETA === 'true',
+  /** The site's address, for invite links. */
+  appUrl: (process.env.APP_URL || 'http://localhost:5173').replace(/\/+$/, ''),
 } as const;

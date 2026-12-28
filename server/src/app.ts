@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { createDiscordExchanger, type DiscordExchanger } from './auth/discord';
 import { createGoogleVerifier, type GoogleVerifier } from './auth/google';
 import { createMailer, type Mailer } from './auth/mailer';
+import { requireAuth } from './auth/middleware';
 import { createAuthService } from './auth/service';
 import { createSteamVerifier, type SteamVerifier } from './auth/steam';
 import { config } from './config';
@@ -39,8 +40,8 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 export interface AppOptions {
   db?: Db;
   mailer?: Mailer;
-  /** Private-beta invite codes. Defaults to config.inviteCodes (empty: open sign-up). */
-  inviteCodes?: string[];
+  /** Private beta: invites to sign up, members only past sign-in. Defaults to config.privateBeta. */
+  privateBeta?: boolean;
   /** Overrides Google sign-in: a verifier, or null to disable it. Defaults to config.googleClientId. */
   google?: { clientId: string; verify: GoogleVerifier } | null;
   /** Overrides Steam sign-in. Defaults to real OpenID verification for config.corsOrigins. */
@@ -79,13 +80,14 @@ export function createApp(options: AppOptions = {}) {
           }
         : null;
   const db = options.db ?? defaultDb;
+  const inviteOnly = options.privateBeta ?? config.privateBeta;
   const auth = createAuthService({
     db,
     mailer: options.mailer ?? createMailer(),
     google: google?.verify ?? null,
     steam,
     discord: discord?.exchange ?? null,
-    inviteCodes: options.inviteCodes ?? config.inviteCodes,
+    privateBeta: inviteOnly,
   });
 
   const app = express();
@@ -104,10 +106,12 @@ export function createApp(options: AppOptions = {}) {
     authRouter(auth, options.authRateLimit ?? config.authRateLimit, {
       google: google ? { clientId: google.clientId } : null,
       steam: steam !== null,
-      inviteOnly: (options.inviteCodes ?? config.inviteCodes).length > 0,
+      inviteOnly,
       discord: discord ? { clientId: discord.clientId } : null,
     }),
   );
+  // Private beta: everything past sign-in is for members only, so the app shows nothing to strangers.
+  if (inviteOnly) app.use('/api', requireAuth(auth));
   // Before /api/games, whose /:appId would claim it.
   app.use('/api/games/browse', browseRouter(db));
   app.use('/api/games', gamesRouter);

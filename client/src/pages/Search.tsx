@@ -21,7 +21,7 @@ export function Search() {
   return (
     <section className="page">
       <p className="hero-logo" aria-hidden="true">
-        Steam<span>lo</span>
+        Rank<span>Recs</span>
       </p>
       <form className="search-form" role="search" onSubmit={(e) => e.preventDefault()}>
         {/* The heading is the search box's visible label. */}

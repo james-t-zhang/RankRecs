@@ -4,6 +4,7 @@ import { EmailCodePurpose, Prisma, type User } from '../generated/prisma/client'
 import { badRequest, HttpError, notConfigured } from '../lib/errors';
 import type { DiscordExchanger } from './discord';
 import type { GoogleVerifier } from './google';
+import { checkInvite, claimInvite } from './invites';
 import { signInCodeEmail, verifyEmailEmail, type Mailer } from './mailer';
 import { hashPassword, validatePassword, verifyDummyPassword, verifyPassword } from './passwords';
 import type { SteamVerifier } from './steam';
@@ -87,8 +88,8 @@ export interface AuthServiceDeps {
   google?: GoogleVerifier | null;
   steam?: SteamVerifier | null;
   discord?: DiscordExchanger | null;
-  /** Private beta: new accounts need one of these. Empty: sign-up is open. */
-  inviteCodes?: readonly string[];
+  /** Private beta: new accounts need an invite (see invites.ts). False: sign-up is open. */
+  privateBeta?: boolean;
   now?: () => Date;
 }
 
@@ -98,19 +99,21 @@ export function createAuthService({
   google = null,
   steam = null,
   discord = null,
-  inviteCodes = [],
+  privateBeta = false,
   now = () => new Date(),
 }: AuthServiceDeps) {
-  const invites = new Set(inviteCodes.map((c) => c.trim().toLowerCase()));
+  /** Fails early with a clear message when a new account's invite won't work. */
+  async function precheckInvite(invite: unknown) {
+    if (privateBeta) await checkInvite(db, invite, now());
+  }
 
-  /** Throws unless sign-up is open or `invite` is a valid code. Called only where an account is created. */
-  function assertInvite(invite: unknown) {
-    if (invites.size === 0) return;
-    const code = typeof invite === 'string' ? invite.trim().toLowerCase() : '';
-    if (!code) {
-      throw new HttpError(403, 'invite_required', 'RankRecs is in a private beta: creating an account needs an invite code.');
-    }
-    if (!invites.has(code)) throw new HttpError(403, 'invite_invalid', 'That invite code isn’t valid. Check it and try again.');
+  /** Creates an account, using up one sign-up from its invite during the private beta. */
+  async function createUser(data: Prisma.UserUncheckedCreateInput, invite: unknown): Promise<User> {
+    if (!privateBeta) return db.user.create({ data });
+    return db.$transaction(async (tx) => {
+      const inviteCode = await claimInvite(tx, invite, now());
+      return tx.user.create({ data: { ...data, inviteCode } });
+    });
   }
 
   async function startSession(user: User): Promise<AuthSession> {
@@ -233,15 +236,15 @@ export function createAuthService({
       return startSession(updated);
     }
 
-    assertInvite(invite);
-    const created = await db.user.create({
-      data: {
+    const created = await createUser(
+      {
         [field]: identity.id,
         email: identity.email,
         emailVerifiedAt: identity.email ? now() : null,
         ...profileUpdates(null, identity),
       },
-    });
+      invite,
+    );
     return startSession(created);
   }
 
@@ -288,7 +291,7 @@ export function createAuthService({
      */
     async signUp(emailInput: unknown, passwordInput: unknown, invite?: unknown): Promise<VerificationRequired> {
       const email = normalizeEmail(emailInput);
-      assertInvite(invite);
+      await precheckInvite(invite);
       const passwordHash = await hashPassword(validatePassword(passwordInput));
 
       const existing = await db.user.findUnique({ where: { email } });
@@ -296,8 +299,9 @@ export function createAuthService({
         throw new HttpError(409, 'email_taken', 'An account with this email already exists. Sign in instead.');
       }
       try {
+        // Retrying an unconfirmed sign-up reuses its account, so it doesn't use the invite again.
         if (existing) await db.user.update({ where: { id: existing.id }, data: { passwordHash } });
-        else await db.user.create({ data: { email, passwordHash } });
+        else await createUser({ email, passwordHash }, invite);
       } catch (err) {
         // Lost a race with a parallel sign-up for the same email.
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
@@ -360,7 +364,7 @@ export function createAuthService({
 
       // A new account needs an invite. Checked before the code is used up, so it can be retried with one.
       const existing = await db.user.findUnique({ where: { email } });
-      if (!existing) assertInvite(invite);
+      if (!existing) await precheckInvite(invite);
 
       // Single use: only one concurrent request can consume it.
       const consumed = await db.emailCode.updateMany({
@@ -372,7 +376,7 @@ export function createAuthService({
       // A correct code proves the user controls the inbox.
       let user: User;
       if (!existing) {
-        user = await db.user.create({ data: { email, emailVerifiedAt: now() } });
+        user = await createUser({ email, emailVerifiedAt: now() }, invite);
       } else if (!existing.emailVerifiedAt) {
         user = await db.user.update({
           where: { id: existing.id },

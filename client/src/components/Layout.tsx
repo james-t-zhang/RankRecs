@@ -4,6 +4,11 @@ import { Onboarding } from './Onboarding'
 import { useScrollRestoration } from '../lib/scroll'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ThemeToggle } from './ThemeToggle'
+import { BetaWall } from './BetaWall'
+import { Spinner } from './Status'
+import { api } from '../lib/api'
+import { useAuth } from '../lib/authContext'
+import { useAsync } from '../lib/hooks'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: '⌂' },
@@ -20,7 +25,7 @@ const MOBILE_INSET = 6
  * Moves one shared highlight behind the active tab, so switching tabs slides it across
  * (see .nav-indicator). Writes styles directly: it tracks the DOM, so no re-render is needed.
  */
-function useNavIndicator(pathname: string) {
+function useNavIndicator(pathname: string, shown: boolean) {
   const navRef = useRef<HTMLElement>(null)
   const indicatorRef = useRef<HTMLSpanElement>(null)
 
@@ -52,23 +57,37 @@ function useNavIndicator(pathname: string) {
     const onResize = () => place(false)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [pathname])
+  }, [pathname, shown])
 
   return { navRef, indicatorRef }
+}
+
+/**
+ * During the private beta (the server has invite codes) signed-out visitors only get the sign-in
+ * wall; the API refuses them anything else anyway. Sign-in callbacks still go through.
+ */
+function useBetaWall(pathname: string): 'wall' | 'pending' | null {
+  const { state } = useAuth()
+  const signedOut = state.status === 'signedOut' && !pathname.startsWith('/auth/callback/')
+  const providers = useAsync(signedOut ? 'providers' : null, (signal) => api.auth.providers(signal), { cache: true })
+  if (providers.status === 'loading') return 'pending'
+  return providers.status === 'success' && providers.data.inviteOnly ? 'wall' : null
 }
 
 /** App shell: top bar on desktop, bottom tab bar on mobile (see index.css). */
 export function Layout() {
   const { pathname } = useLocation()
-  const { navRef, indicatorRef } = useNavIndicator(pathname)
+  const wall = useBetaWall(pathname)
+  const { navRef, indicatorRef } = useNavIndicator(pathname, !wall)
   useScrollRestoration()
 
   return (
     <div className="shell">
       <header className="topbar">
         <NavLink to="/" className="brand">
-          Steam<span>lo</span>
+          Rank<span>Recs</span>
         </NavLink>
+        {!wall && (
         <nav ref={navRef} className="nav" aria-label="Main">
           <span ref={indicatorRef} className="nav-indicator" aria-hidden="true" />
           {NAV_ITEMS.map((item) => (
@@ -80,11 +99,12 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+        )}
         <ThemeToggle />
       </header>
       <main className="content">
         <ErrorBoundary key={pathname}>
-          <Outlet />
+          {wall === 'wall' ? <BetaWall /> : wall === 'pending' ? <Spinner /> : <Outlet />}
         </ErrorBoundary>
       </main>
       <Onboarding />

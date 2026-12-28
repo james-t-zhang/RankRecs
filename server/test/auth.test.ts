@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import type { DiscordExchanger, DiscordProfile } from '../src/auth/discord';
 import type { GoogleProfile, GoogleVerifier } from '../src/auth/google';
+import { createInvites, revokeInvites } from '../src/auth/invites';
 import type { SteamProfile, SteamVerifier } from '../src/auth/steam';
 import type { Email, Mailer } from '../src/auth/mailer';
 import { db } from '../src/db/prisma';
@@ -555,7 +556,7 @@ describe.skipIf(!hasDb)('private beta invites', () => {
     db,
     mailer,
     authRateLimit: 1000,
-    inviteCodes: ['RankRecs-Beta-7Q4X'],
+    privateBeta: true,
     google: { clientId: 'test-client', verify: fakeGoogle },
     steam: fakeSteam,
     discord: null,
@@ -569,7 +570,8 @@ describe.skipIf(!hasDb)('private beta invites', () => {
     sent.length = 0;
     googleProfiles.clear();
     steamProfiles.clear();
-    await db.$executeRawUnsafe('TRUNCATE "Session", "EmailCode", "User" CASCADE');
+    await db.$executeRawUnsafe('TRUNCATE "Session", "EmailCode", "User", "Invite" CASCADE');
+    await db.invite.create({ data: { code: 'rankrecs-beta-7q4x', wave: 1 } });
   });
 
   it('says sign-up is invite only', async () => {
@@ -612,6 +614,53 @@ describe.skipIf(!hasDb)('private beta invites', () => {
     expect((await post('/api/auth/google', { idToken: 'ada' })).status).toBe(200);
     // And existing accounts sign in with a password as usual.
     expect((await post('/api/auth/signin', { email: EMAIL, password: PASSWORD })).status).toBe(200);
+  });
+
+  it('records the invite each account was made with', async () => {
+    steamProfiles.set('gabe', steamProfile());
+    await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } }, 'RankRecs-Beta-7Q4X');
+    expect((await db.user.findFirstOrThrow()).inviteCode).toBe('rankrecs-beta-7q4x');
+    expect((await db.invite.findUniqueOrThrow({ where: { code: 'rankrecs-beta-7q4x' } })).uses).toBe(1);
+  });
+
+  it('stops an invite at its use limit, even with parallel sign-ups', async () => {
+    const [invite] = await createInvites(db, { wave: 2, maxUses: 2 });
+    const results = await Promise.all(
+      ['a', 'b', 'c', 'd'].map((id, i) => {
+        steamProfiles.set(id, steamProfile({ steamId: `7656119800000000${i}` }));
+        return post('/api/auth/steam', { params: { 'openid.fake': id } }, invite!.code);
+      }),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 200, 403, 403]);
+    expect(results.find((r) => r.status === 403)!.body.error.code).toBe('invite_used_up');
+    expect(await db.user.count({ where: { inviteCode: invite!.code } })).toBe(2);
+    expect((await db.invite.findUniqueOrThrow({ where: { code: invite!.code } })).uses).toBe(2);
+  });
+
+  it('refuses expired and revoked invites, without affecting accounts already made', async () => {
+    const [old] = await createInvites(db, { wave: 1, expiresAt: new Date(Date.now() - 1000) });
+    const expired = await post('/api/auth/signup', { email: EMAIL, password: PASSWORD }, old!.code);
+    expect([expired.status, expired.body.error.code]).toEqual([403, 'invite_expired']);
+
+    steamProfiles.set('gabe', steamProfile());
+    await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } }, 'rankrecs-beta-7q4x');
+    expect(await revokeInvites(db, { wave: 1 })).toBe(1);
+    const revoked = await post('/api/auth/signup', { email: EMAIL, password: PASSWORD }, 'rankrecs-beta-7q4x');
+    expect([revoked.status, revoked.body.error.code]).toEqual([403, 'invite_expired']);
+    expect((await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } })).status).toBe(200);
+  });
+
+  it('serves everything past sign-in to members only', async () => {
+    for (const path of ['/api/games/trending', '/api/games/browse', '/api/players/resolve?q=gabe', '/api/nope']) {
+      const res = await request(beta).get(path);
+      expect([path, res.status, res.body.error.code]).toEqual([path, 401, 'unauthorized']);
+    }
+    expect((await request(beta).get('/api/health')).status).toBe(200);
+
+    steamProfiles.set('gabe', steamProfile());
+    const { token } = (await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } }, 'RankRecs-Beta-7Q4X')).body;
+    // Past the gate: the unknown path now gets its usual 404.
+    expect((await request(beta).get('/api/nope').set('Authorization', `Bearer ${token}`)).status).toBe(404);
   });
 });
 

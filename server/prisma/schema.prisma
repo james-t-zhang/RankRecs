@@ -31,6 +31,9 @@ model User {
   rankSetupPending     Boolean   @default(false)
   /// Skip the score screen after each ranked game.
   skipRankConfirmation Boolean   @default(false)
+  /// The private-beta invite the account was created with.
+  inviteCode           String?
+  invite               Invite?   @relation(fields: [inviteCode], references: [code], onDelete: SetNull)
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -116,4 +119,21 @@ model PlayerCount {
 
   @@id([appId, takenAt])
   @@index([takenAt])
+}
+
+/// Private-beta invites, handed out in waves with `npm run invite`.
+model Invite {
+  /// Stored lowercased.
+  code      String    @id
+  wave      Int
+  /// How many accounts it can create. Null: unlimited.
+  maxUses   Int?
+  uses      Int       @default(0)
+  /// Null: never expires. Revoking an invite expires it.
+  expiresAt DateTime?
+  /// Who it's for, for your own reference.
+  note      String?
+  createdAt DateTime  @default(now())
+
+  users User[]
 }

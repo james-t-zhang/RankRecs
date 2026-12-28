@@ -73,7 +73,7 @@ People can't reliably say a game "is a 73", but they can say which of two games 
 - **Login CSRF protection**: Steam and Discord redirects carry a random `state` saved in the tab before leaving, so a sign-in response planted from elsewhere is ignored.
 - **Account takeover protection**: if someone signs up with an email they don't own, the account stays unverified. When the real owner later signs in with an email code or Google, the unverified password is discarded.
 - **Security headers**: the API sends Helmet's headers (HSTS, nosniff, no framing) with a Content Security Policy that allows nothing, since it only serves JSON. Production client builds carry their own CSP: scripts only from RankRecs and Google's sign-in button (the inline theme script is allowed by hash, computed at build time), images only from Steam, Google and Discord, and connections only to the API.
-- **Private beta**: with `BETA_INVITE_CODES` set, creating an account (by password, email code, Google, Steam or Discord) needs one of the codes. Existing accounts sign in as usual. Codes can be shared as a link (`/account?invite=CODE`); the client keeps the code through the Steam and Discord redirects and sends it as an `X-Invite-Code` header. It is checked only at the moment an account would be created, so it reveals nothing about which emails are registered.
+- **Private beta**: with `PRIVATE_BETA=true`, the whole app is members only: signed-out visitors see just a sign-in wall, and the API answers nothing but sign-in (and `/api/health`) without a session. Creating an account (by password, email code, Google, Steam or Discord) needs an invite. Invites live in the database and go out in waves: each code can be capped at a number of sign-ups and set to expire, so a leaked code runs out on its own, and each account records the invite it used. A use is claimed in the same transaction that creates the account, so parallel sign-ups can't exceed the cap. Existing accounts sign in as usual. Codes are shared as a link (`/?invite=CODE`); the client keeps the code through the Steam and Discord redirects and sends it as an `X-Invite-Code` header. It is checked only at the moment an account would be created, so it reveals nothing about which emails are registered.
 
 ## Getting Started
 
@@ -113,6 +113,7 @@ Other scripts (run from the repo root):
 | `npm run build` | Production builds of server and client |
 | `npm run db:migrate -w server` | Create a migration after editing `server/prisma/schema.prisma` |
 | `npm run db:studio -w server` | Browse the database in Prisma Studio |
+| `npm run invite -- create --wave 1 --uses 25 --days 14` | Make private-beta invites and print their links. Also `list` (codes, uses, status) and `revoke <code>` or `revoke --wave <n>` |
 
 ## API Reference
 

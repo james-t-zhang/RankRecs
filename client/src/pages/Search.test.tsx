@@ -62,7 +62,7 @@ it('searches as you type and renders results', async () => {
   const user = userEvent.setup()
   render(<Root />)
 
-  const input = screen.getByRole('searchbox', { name: 'Find a game' })
+  const input = await screen.findByRole('searchbox', { name: 'Find a game' })
   await user.type(input, 'maplestory')
 
   expect(input).toHaveProperty('value', 'maplestory')
@@ -79,7 +79,7 @@ it('shows trending games until you search', async () => {
   render(<Root />)
 
   expect(await screen.findByRole('heading', { name: 'Trending on Steam' })).toBeTruthy()
-  expect(screen.getByText(/updated Dec 16/)).toBeTruthy()
+  expect(await screen.findByText(/updated Dec 16/)).toBeTruthy()
   const cs = screen.getByRole('link', { name: /Counter-Strike 2/ })
   expect(cs.getAttribute('href')).toBe('/games/730')
   expect(cs.textContent).toContain('#1')

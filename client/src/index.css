@@ -400,6 +400,21 @@ button {
   color: var(--accent);
 }
 
+/* Private beta sign-in wall */
+.beta-wall {
+  max-width: 32rem;
+  margin-inline: auto;
+}
+
+.beta-wall h1 {
+  text-align: center;
+}
+
+.beta-wall-intro {
+  margin: -0.5rem 0 1.5rem;
+  text-align: center;
+}
+
 @media (min-width: 768px) {
   .hero-logo {
     margin: 1rem 0 2rem;
