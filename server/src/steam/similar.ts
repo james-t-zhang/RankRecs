@@ -40,7 +40,7 @@ export async function getSimilarApps(appId: number): Promise<number[]> {
     let res: Response;
     try {
       res = await fetch(`${MORE_LIKE_URL}/${appId}/`, {
-        headers: { Accept: 'text/html', 'User-Agent': 'Steamlo/0.1' },
+        headers: { Accept: 'text/html', 'User-Agent': 'RankRecs/0.1' },
         // Unknown apps redirect to the generic recommendations page: treat that as "none".
         redirect: 'manual',
         signal: AbortSignal.timeout(TIMEOUT_MS),

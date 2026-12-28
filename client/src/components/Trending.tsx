@@ -1,4 +1,4 @@
-import type { TrendingGame } from '@steamlo/shared'
+import type { TrendingGame } from '@rankrecs/shared'
 import { Link } from 'react-router'
 import { api } from '../lib/api'
 import { useAsync, useViewState } from '../lib/hooks'

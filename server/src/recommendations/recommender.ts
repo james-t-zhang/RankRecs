@@ -1,8 +1,8 @@
 // "Because you play X: consider ..." recommendations, then "Discover".
 //
-// For each of the user's top games (from their Steamlo ranking, or else their most played Steam
+// For each of the user's top games (from their RankRecs ranking, or else their most played Steam
 // games), recommendations come from two sources:
-//   1. Community: Steamlo players who rank that game in their own top 10 have similar taste.
+//   1. Community: RankRecs players who rank that game in their own top 10 have similar taste.
 //      The games those players most often also have in their top 10 are recommended, up to 5.
 //   2. Steam: the rest of the row is filled from Steam's "More like this" list for the game.
 // A row with few of those is topped up with popular games of the seed game's main genre, and a
@@ -17,7 +17,7 @@ import type {
   RecommendationSource,
   RecommendationsResponse,
   RecommendedGame,
-} from '@steamlo/shared';
+} from '@rankrecs/shared';
 import type { Db } from '../db/prisma';
 import type { User } from '../generated/prisma/client';
 import { getSimilarApps } from '../steam/similar';

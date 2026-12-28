@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { LibraryGame, LibraryResponse } from '@steamlo/shared'
+import type { LibraryGame, LibraryResponse } from '@rankrecs/shared'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -62,7 +62,7 @@ const listed = () =>
 
 beforeEach(() => {
   localStorage.clear()
-  localStorage.setItem('steamlo.session', 't'.repeat(43))
+  localStorage.setItem('rankrecs.session', 't'.repeat(43))
 })
 afterEach(() => {
   cleanup()

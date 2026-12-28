@@ -19,7 +19,7 @@
 // Scores come from position, not the tree: percentiles over tiers (runs of tied games), from
 // 100 (favorite) down to 0, rounded, so ties share a score.
 
-import type { RankAnswer, RankCategory, RankVerdict } from '@steamlo/shared';
+import type { RankAnswer, RankCategory, RankVerdict } from '@rankrecs/shared';
 import { GameNode } from './GameNode';
 
 /** Best category first. Stored rankings keep categories contiguous in this order. */

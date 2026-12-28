@@ -1,4 +1,4 @@
-import type { AuthSession, AuthUser, OAuthProvider, UpdatePreferencesRequest, VerificationRequired } from '@steamlo/shared';
+import type { AuthSession, AuthUser, OAuthProvider, UpdatePreferencesRequest, VerificationRequired } from '@rankrecs/shared';
 import type { Db } from '../db/prisma';
 import { EmailCodePurpose, Prisma, type User } from '../generated/prisma/client';
 import { badRequest, HttpError, notConfigured } from '../lib/errors';
@@ -108,7 +108,7 @@ export function createAuthService({
     if (invites.size === 0) return;
     const code = typeof invite === 'string' ? invite.trim().toLowerCase() : '';
     if (!code) {
-      throw new HttpError(403, 'invite_required', 'Steamlo is in a private beta: creating an account needs an invite code.');
+      throw new HttpError(403, 'invite_required', 'RankRecs is in a private beta: creating an account needs an invite code.');
     }
     if (!invites.has(code)) throw new HttpError(403, 'invite_invalid', 'That invite code isn’t valid. Check it and try again.');
   }
@@ -254,7 +254,7 @@ export function createAuthService({
     }
     const owner = await db.user.findUnique({ where: byProviderId(identity.provider, identity.id) });
     if (owner) {
-      throw new HttpError(409, 'linked_elsewhere', `That ${name} account is already linked to another Steamlo account.`);
+      throw new HttpError(409, 'linked_elsewhere', `That ${name} account is already linked to another RankRecs account.`);
     }
 
     // A Steam-only account can pick up a verified email from Google or Discord, if it's free.
@@ -274,7 +274,7 @@ export function createAuthService({
     } catch (err) {
       // Lost a race with someone else linking the same account or email.
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new HttpError(409, 'linked_elsewhere', `That ${name} account is already linked to another Steamlo account.`);
+        throw new HttpError(409, 'linked_elsewhere', `That ${name} account is already linked to another RankRecs account.`);
       }
       throw err;
     }

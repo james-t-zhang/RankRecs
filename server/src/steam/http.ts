@@ -7,7 +7,7 @@ export async function getJson<T>(url: URL): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': 'Steamlo/0.1' },
+      headers: { Accept: 'application/json', 'User-Agent': 'RankRecs/0.1' },
       redirect: 'manual',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { AuthUser, BrowseResponse, RecommendationsResponse } from '@steamlo/shared'
+import type { AuthUser, BrowseResponse, RecommendationsResponse } from '@rankrecs/shared'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -97,7 +97,7 @@ afterEach(() => {
 
 describe('For You', () => {
   it('shows a sliding row of recommendations per game played', async () => {
-    localStorage.setItem('steamlo.session', 't'.repeat(43))
+    localStorage.setItem('rankrecs.session', 't'.repeat(43))
     mockApi(recs)
     renderPage()
 
@@ -108,13 +108,13 @@ describe('For You', () => {
     const list = within(row).getByRole('list', { name: 'Games like Counter-Strike 2' })
     const cards = within(list).getAllByRole('link')
     expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/games/1422450', '/games/1172470'])
-    expect(cards[0]!.textContent).toContain('Steamlo pick')
+    expect(cards[0]!.textContent).toContain('RankRecs pick')
     expect(cards[0]!.textContent).toContain('Loved by 3 players with your taste')
     expect(cards[1]!.textContent).toContain('Similar on Steam')
   })
 
   it('labels genre-filled rows with the genre and a hover explanation', async () => {
-    localStorage.setItem('steamlo.session', 't'.repeat(43))
+    localStorage.setItem('rankrecs.session', 't'.repeat(43))
     mockApi(recs)
     renderPage()
 
@@ -131,7 +131,7 @@ describe('For You', () => {
   })
 
   it('shows Discover rows after the personal ones', async () => {
-    localStorage.setItem('steamlo.session', 't'.repeat(43))
+    localStorage.setItem('rankrecs.session', 't'.repeat(43))
     mockApi(recs)
     renderPage()
 
@@ -142,7 +142,7 @@ describe('For You', () => {
   })
 
   it('shows rising games with a genre filter that resets on leaving, when there is nothing to go on', async () => {
-    localStorage.setItem('steamlo.session', 't'.repeat(43))
+    localStorage.setItem('rankrecs.session', 't'.repeat(43))
     mockApi({ basedOn: null, rows: [], discover: [] })
     const { unmount } = renderPage()
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { AuthSession, AuthUser } from '@steamlo/shared'
+import type { AuthSession, AuthUser } from '@rankrecs/shared'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -89,7 +89,7 @@ describe('AccountPanel', () => {
     const signup = fetch.mock.calls.find(([p]) => p === '/api/auth/signup')!
     expect((signup[1]!.headers as Record<string, string>)['X-Invite-Code']).toBe('TYPED-456')
     // Kept for the Steam and Discord round trips.
-    expect(localStorage.getItem('steamlo.invite')).toBe('TYPED-456')
+    expect(localStorage.getItem('rankrecs.invite')).toBe('TYPED-456')
     window.history.replaceState(null, '', '/')
   })
 
@@ -119,7 +119,7 @@ describe('AccountPanel', () => {
 
     expect(await screen.findByRole('button', { name: 'Sign out' })).toBeTruthy()
     expect(bodyOf(fetch, '/api/auth/code/verify')).toEqual({ email: 'player@example.com', code: '654321' })
-    expect(localStorage.getItem('steamlo.session')).toBe(session.token)
+    expect(localStorage.getItem('rankrecs.session')).toBe(session.token)
   })
 
   it('signing in to an unverified account shows the code step', async () => {
@@ -156,7 +156,7 @@ describe('AccountPanel', () => {
 
     await u.click(await screen.findByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('tab', { name: 'Email & Password' })).toBeTruthy()
-    expect(localStorage.getItem('steamlo.session')).toBeNull()
+    expect(localStorage.getItem('rankrecs.session')).toBeNull()
     const signOutCall = fetch.mock.calls.find(([path]) => path === '/api/auth/signout')!
     expect((signOutCall[1]!.headers as Record<string, string>).Authorization).toBe(`Bearer ${session.token}`)
   })
@@ -199,20 +199,20 @@ describe('AccountPanel', () => {
   })
 
   it('restores a saved session on load', async () => {
-    localStorage.setItem('steamlo.session', session.token)
+    localStorage.setItem('rankrecs.session', session.token)
     mockServer((path) => (path === '/api/auth/me' ? Response.json(user) : undefined))
     renderPanel()
     expect(await screen.findByText('player@example.com')).toBeTruthy()
   })
 
   it('forgets a saved token the server rejects', async () => {
-    localStorage.setItem('steamlo.session', session.token)
+    localStorage.setItem('rankrecs.session', session.token)
     mockServer((path) =>
       path === '/api/auth/me' ? Response.json({ error: { code: 'unauthorized', message: 'Sign in' } }, { status: 401 }) : undefined,
     )
     renderPanel()
     expect(await screen.findByRole('tab', { name: 'Email & Password' })).toBeTruthy()
-    expect(localStorage.getItem('steamlo.session')).toBeNull()
+    expect(localStorage.getItem('rankrecs.session')).toBeNull()
   })
 
   it('lists Google, Steam and Discord in that order when configured', async () => {
@@ -233,7 +233,7 @@ describe('AccountPanel', () => {
   })
 
   it('shows a Steam-only account and offers to connect the others', async () => {
-    localStorage.setItem('steamlo.session', session.token)
+    localStorage.setItem('rankrecs.session', session.token)
     const steamUser = { ...user, email: null, emailVerified: false, displayName: 'Gabe', hasSteam: true, steamId: '76561197960287930' }
     mockServer((path) => {
       if (path === '/api/auth/me') return Response.json(steamUser)

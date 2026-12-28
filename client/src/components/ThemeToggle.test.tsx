@@ -17,10 +17,10 @@ describe('ThemeToggle', () => {
     await userEvent.click(toggle)
     expect(toggle).toHaveProperty('ariaChecked', 'false')
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(localStorage.getItem('steamlo.theme')).toBe('light')
+    expect(localStorage.getItem('rankrecs.theme')).toBe('light')
 
     await userEvent.click(toggle)
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(localStorage.getItem('steamlo.theme')).toBe('dark')
+    expect(localStorage.getItem('rankrecs.theme')).toBe('dark')
   })
 })

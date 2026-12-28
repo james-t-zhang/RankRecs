@@ -1,4 +1,4 @@
-import type { BrowseResponse, Genre } from '@steamlo/shared';
+import type { BrowseResponse, Genre } from '@rankrecs/shared';
 import { Router } from 'express';
 import type { Db } from '../db/prisma';
 import { badRequest } from '../lib/errors';

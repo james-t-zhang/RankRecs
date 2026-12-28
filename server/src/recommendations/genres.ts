@@ -1,6 +1,6 @@
 // Genre-based suggestions: the fallback when a game has few close matches, and "Discover".
 
-import type { Genre } from '@steamlo/shared';
+import type { Genre } from '@rankrecs/shared';
 import { TtlCache } from '../lib/TtlCache';
 import { queryPopularByTags, type RawStoreItem } from '../steam/storeService';
 import { genresOf } from '../steam/tags';

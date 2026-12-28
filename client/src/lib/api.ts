@@ -23,7 +23,7 @@ import type {
   UpdatePreferencesRequest,
   UpdateRankingRequest,
   VerificationRequired,
-} from '@steamlo/shared'
+} from '@rankrecs/shared'
 
 import { getInvite } from './invite'
 
@@ -73,7 +73,7 @@ async function request<T>(path: string, { method = 'GET', body, signal }: Reques
     })
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err
-    throw new ApiRequestError(0, 'network', 'Can’t reach Steamlo. Check your internet connection and try again.')
+    throw new ApiRequestError(0, 'network', 'Can’t reach RankRecs. Check your internet connection and try again.')
   }
 
   if (!res.ok) {

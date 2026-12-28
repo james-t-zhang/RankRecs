@@ -2,7 +2,7 @@
 // These power the current Steam store, need no API key, and take a single `input_json` param.
 // They return the same "StoreItem" shape, so search results and per-app lookups share mapping code.
 
-import type { GameSearchResult, ReviewSummary } from '@steamlo/shared';
+import type { GameSearchResult, ReviewSummary } from '@rankrecs/shared';
 import { getJson } from './http';
 
 const WEB_API = 'https://api.steampowered.com';

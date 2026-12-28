@@ -48,7 +48,7 @@ export async function verifyPassword(passwordHash: string, password: string): Pr
  */
 let dummyHash: Promise<string> | null = null;
 export async function verifyDummyPassword(password: string): Promise<false> {
-  dummyHash ??= hashPassword('steamlo-timing-equalizer');
+  dummyHash ??= hashPassword('rankrecs-timing-equalizer');
   await verifyPassword(await dummyHash, password);
   return false;
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { GameSearchResponse, TrendingResponse } from '@steamlo/shared'
+import type { GameSearchResponse, TrendingResponse } from '@rankrecs/shared'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'

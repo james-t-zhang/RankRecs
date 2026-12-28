@@ -13,7 +13,7 @@ import { defineConfig } from 'vitest/config'
 function contentSecurityPolicy(apiUrl: string | undefined): Plugin {
   const apiOrigin = apiUrl ? new URL(apiUrl).origin : ''
   return {
-    name: 'steamlo-csp',
+    name: 'rankrecs-csp',
     apply: 'build',
     transformIndexHtml: {
       order: 'post',

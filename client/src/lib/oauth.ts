@@ -13,7 +13,7 @@ interface PendingRedirect {
   mode: RedirectMode
 }
 
-const STORAGE_KEY = 'steamlo.oauth'
+const STORAGE_KEY = 'rankrecs.oauth'
 const STEAM_OPENID_URL = 'https://steamcommunity.com/openid/login'
 const DISCORD_AUTHORIZE_URL = 'https://discord.com/oauth2/authorize'
 const IDENTIFIER_SELECT = 'http://specs.openid.net/auth/2.0/identifier_select'

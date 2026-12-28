@@ -1,6 +1,6 @@
 // Games that are suddenly gaining players, like a small game blowing up overnight.
 //
-// Steam has no chart for this (its charts rank by size, not growth), so Steamlo counts players
+// Steam has no chart for this (its charts rank by size, not growth), so RankRecs counts players
 // itself: every hour it records how many are in game for a pool of candidates, then compares
 // each game with the count from about a day earlier. Comparing the same hour of the day cancels
 // out the daily peak and trough.
@@ -9,7 +9,7 @@
 // catches newer games climbing fast before they reach the top 100.
 // Until a day of counts exists, the biggest climbers on Steam's weekly chart stand in.
 
-import type { BrowseResponse, Genre, RisingGame } from '@steamlo/shared';
+import type { BrowseResponse, Genre, RisingGame } from '@rankrecs/shared';
 import type { Db } from '../db/prisma';
 import { TtlCache } from '../lib/TtlCache';
 import { getTrending } from './charts';

@@ -1,4 +1,4 @@
-import type { ReviewSummary } from '@steamlo/shared'
+import type { ReviewSummary } from '@rankrecs/shared'
 
 // Steam's own thresholds: 70%+ reads as positive, 40-69% as mixed, below 40% as negative.
 function tone(percent: number): string {

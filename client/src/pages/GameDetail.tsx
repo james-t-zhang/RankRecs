@@ -1,4 +1,4 @@
-import type { GameDetails } from '@steamlo/shared'
+import type { GameDetails } from '@rankrecs/shared'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { RankAction } from '../components/RankAction'

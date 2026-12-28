@@ -1,8 +1,8 @@
 {
-  "name": "@steamlo/shared",
+  "name": "@rankrecs/shared",
   "private": true,
   "version": "0.0.0",
-  "description": "Types shared by the Steamlo client and server. Type-only: import with `import type`.",
+  "description": "Types shared by the RankRecs client and server. Type-only: import with `import type`.",
   "type": "module",
   "types": "./src/index.ts",
   "exports": {

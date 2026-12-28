@@ -1,4 +1,4 @@
-import type { RankCategory } from '@steamlo/shared'
+import type { RankCategory } from '@rankrecs/shared'
 
 const FEELING: Record<RankCategory, string> = { liked: 'liked', okay: 'okay', disliked: 'disliked' }
 

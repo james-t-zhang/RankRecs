@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createGoogleVerifier, type GoogleVerifier } from '../src/auth/google';
 
 // Real signature verification against a local key set standing in for Google's.
-const CLIENT_ID = 'steamlo-test.apps.googleusercontent.com';
+const CLIENT_ID = 'rankrecs-test.apps.googleusercontent.com';
 
 let privateKey: CryptoKey;
 let otherKey: CryptoKey;

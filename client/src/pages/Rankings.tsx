@@ -1,4 +1,4 @@
-import type { RankedGame } from '@steamlo/shared'
+import type { RankedGame } from '@rankrecs/shared'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Dialog } from '../components/Dialog'
@@ -102,7 +102,7 @@ function ScoreHelp() {
           lowest score is a game you love.
         </p>
         <p>
-          Scores can be completely different from Steam’s review ratings. Steam shows what everyone thinks; Steamlo shows
+          Scores can be completely different from Steam’s review ratings. Steam shows what everyone thinks; RankRecs shows
           what you think.
         </p>
         <p>

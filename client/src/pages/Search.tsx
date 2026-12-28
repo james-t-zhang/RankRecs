@@ -1,4 +1,4 @@
-import type { GameSearchResult } from '@steamlo/shared'
+import type { GameSearchResult } from '@rankrecs/shared'
 import { Link, useNavigationType, useSearchParams } from 'react-router'
 import { ReviewBadge } from '../components/ReviewBadge'
 import { Trending } from '../components/Trending'
@@ -58,7 +58,7 @@ export function Search() {
               </button>
             }
           >
-            Steamlo searches games sold on Steam by name. Check the spelling, try fewer words, or clear the search to
+            RankRecs searches games sold on Steam by name. Check the spelling, try fewer words, or clear the search to
             see what’s trending.
           </EmptyState>
         ) : (

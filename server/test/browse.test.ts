@@ -1,4 +1,4 @@
-import type { BrowseResponse } from '@steamlo/shared';
+import type { BrowseResponse } from '@rankrecs/shared';
 import request from 'supertest';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';

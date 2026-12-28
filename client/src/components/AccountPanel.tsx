@@ -1,4 +1,4 @@
-import type { AuthProviders, AuthUser } from '@steamlo/shared'
+import type { AuthProviders, AuthUser } from '@rankrecs/shared'
 import { useRef, useState, type FormEvent, type Ref } from 'react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/authContext'
@@ -160,7 +160,7 @@ function InviteField() {
   return (
     <div className="invite-box">
       <p>
-        <strong>Steamlo is in a private beta.</strong> New accounts need an invite code. Already have an account? Just
+        <strong>RankRecs is in a private beta.</strong> New accounts need an invite code. Already have an account? Just
         sign in.
       </p>
       <label className="field">
@@ -269,7 +269,7 @@ function PasswordForm(props: PasswordFormProps) {
     <form className="form" onSubmit={submit} noValidate>
       {creating && <Steps current={1} labels={SIGN_UP_STEPS} />}
       <p className="muted">
-        {creating ? 'Already have an account? ' : 'New to Steamlo? '}
+        {creating ? 'Already have an account? ' : 'New to RankRecs? '}
         <button
           type="button"
           className="link-button"

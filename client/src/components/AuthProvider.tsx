@@ -1,4 +1,4 @@
-import type { AuthSession, AuthUser } from '@steamlo/shared'
+import type { AuthSession, AuthUser } from '@rankrecs/shared'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, ApiRequestError, setAuthToken } from '../lib/api'
 import { AuthContext, type AuthState } from '../lib/authContext'
@@ -6,7 +6,7 @@ import { clearAsyncCache } from '../lib/hooks'
 
 // The session token lives in localStorage so it survives reloads.
 // (For the native apps this will move to Capacitor's Preferences storage.)
-const STORAGE_KEY = 'steamlo.session'
+const STORAGE_KEY = 'rankrecs.session'
 
 function readToken(): string | null {
   try {

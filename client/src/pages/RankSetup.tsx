@@ -1,4 +1,4 @@
-import type { LibraryGame, PlayMode } from '@steamlo/shared'
+import type { LibraryGame, PlayMode } from '@rankrecs/shared'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { RankSession, type RankCandidate } from '../components/RankSession'

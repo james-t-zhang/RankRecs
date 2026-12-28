@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { AuthUser } from '@steamlo/shared'
+import type { AuthUser } from '@rankrecs/shared'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -32,7 +32,7 @@ const renderShell = () =>
 
 beforeEach(() => {
   localStorage.clear()
-  localStorage.setItem('steamlo.session', 't'.repeat(43))
+  localStorage.setItem('rankrecs.session', 't'.repeat(43))
 })
 afterEach(() => {
   cleanup()

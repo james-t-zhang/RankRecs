@@ -10,7 +10,7 @@ import type {
   RankResponse,
   RankVerdict,
   UpdateRankingRequest,
-} from '@steamlo/shared';
+} from '@rankrecs/shared';
 import type { Db } from '../db/prisma';
 import type { User } from '../generated/prisma/client';
 import { badRequest, HttpError, notFound } from '../lib/errors';

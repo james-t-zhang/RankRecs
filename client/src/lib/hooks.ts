@@ -107,7 +107,7 @@ export function useAsync<T>(
  */
 export function useViewState<T>(name: string, initial: T): [T, (value: T) => void] {
   const { key } = useLocation()
-  const storageKey = `steamlo.view:${key}:${name}`
+  const storageKey = `rankrecs.view:${key}:${name}`
   const [state, setState] = useState<{ key: string; value: T }>(() => ({ key: storageKey, value: read(storageKey, initial) }))
   const value = state.key === storageKey ? state.value : read(storageKey, initial)
 

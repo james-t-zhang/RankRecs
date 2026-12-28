@@ -1,7 +1,7 @@
 // Steam Web API (api.steampowered.com). Requires STEAM_API_KEY.
 // Format: https://api.steampowered.com/<interface>/<method>/v<version>/?key=...&format=json
 
-import type { OwnedGame, OwnedGamesResponse, PlayerSummary } from '@steamlo/shared';
+import type { OwnedGame, OwnedGamesResponse, PlayerSummary } from '@rankrecs/shared';
 import { config } from '../config';
 import { badRequest, notConfigured, notFound } from '../lib/errors';
 import { TtlCache } from '../lib/TtlCache';

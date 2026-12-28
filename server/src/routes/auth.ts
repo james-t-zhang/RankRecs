@@ -11,7 +11,7 @@ import type {
   SignInRequest,
   SignUpRequest,
   VerificationRequired,
-} from '@steamlo/shared';
+} from '@rankrecs/shared';
 import { Router, type Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { currentAuth, requireAuth } from '../auth/middleware';

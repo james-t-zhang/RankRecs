@@ -45,7 +45,7 @@ export function Onboarding() {
         <>
           <h2 id="onboarding-title">Connect Steam for easy rankings and more features?</h2>
           <p>
-            Steamlo can read your Steam library to show hours played, suggest which games to rank, and recommend games
+            RankRecs can read your Steam library to show hours played, suggest which games to rank, and recommend games
             based on what you play. It only sees your public profile and games, never your password.
           </p>
           <div className="row">

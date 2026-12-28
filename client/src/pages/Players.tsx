@@ -1,4 +1,4 @@
-import type { OwnedGamesResponse, PlayerSummary } from '@steamlo/shared'
+import type { OwnedGamesResponse, PlayerSummary } from '@rankrecs/shared'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { FormAction } from '../components/Form'

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { AuthSession, AuthUser } from '@steamlo/shared'
+import type { AuthSession, AuthUser } from '@rankrecs/shared'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -52,7 +52,7 @@ function renderAt(url: string) {
 }
 
 const remember = (provider: string, mode: string, state = 'abc123') =>
-  sessionStorage.setItem('steamlo.oauth', JSON.stringify({ provider, state, mode }))
+  sessionStorage.setItem('rankrecs.oauth', JSON.stringify({ provider, state, mode }))
 
 const bodyOf = (fetch: ReturnType<typeof mockApi>, path: string) => {
   const call = fetch.mock.calls.find(([p]) => String(p) === path) as unknown as [string, RequestInit] | undefined
@@ -76,8 +76,8 @@ describe('AuthCallback', () => {
 
     expect(await screen.findByText('Account page')).toBeTruthy()
     expect(bodyOf(fetch, '/api/auth/steam')).toEqual({ params: { 'openid.mode': 'id_res', 'openid.claimed_id': 'x' } })
-    expect(localStorage.getItem('steamlo.session')).toBe(session.token)
-    expect(sessionStorage.getItem('steamlo.oauth')).toBeNull()
+    expect(localStorage.getItem('rankrecs.session')).toBe(session.token)
+    expect(sessionStorage.getItem('rankrecs.oauth')).toBeNull()
   })
 
   it('rejects a response whose state does not match (login CSRF)', async () => {
@@ -100,7 +100,7 @@ describe('AuthCallback', () => {
 
   it('links Discord to the signed-in account once the session is restored', async () => {
     const fetch = mockApi()
-    localStorage.setItem('steamlo.session', session.token)
+    localStorage.setItem('rankrecs.session', session.token)
     remember('discord', 'link')
     renderAt('/auth/callback/discord?state=abc123&code=the-code')
 

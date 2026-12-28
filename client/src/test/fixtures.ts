@@ -1,4 +1,4 @@
-import type { AuthUser } from '@steamlo/shared'
+import type { AuthUser } from '@rankrecs/shared'
 
 /** A signed-in user for component tests; override what the test is about. */
 export function testUser(overrides: Partial<AuthUser> = {}): AuthUser {

@@ -1,6 +1,6 @@
 // Steam store tag names. Store items list tags by id only; the names come from one list.
 
-import type { Genre } from '@steamlo/shared';
+import type { Genre } from '@rankrecs/shared';
 import { TtlCache } from '../lib/TtlCache';
 import { getJson } from './http';
 

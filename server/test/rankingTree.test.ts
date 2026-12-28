@@ -1,4 +1,4 @@
-import type { RankAnswer, RankCategory } from '@steamlo/shared';
+import type { RankAnswer, RankCategory } from '@rankrecs/shared';
 import { describe, expect, it } from 'vitest';
 import {
   insertEntry,

@@ -20,7 +20,7 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL ?? '',
   /** SMTP connection URL, e.g. smtps://user:pass@smtp.example.com:465. Unset: emails are logged to the console. */
   smtpUrl: process.env.SMTP_URL || null,
-  emailFrom: process.env.EMAIL_FROM || 'Steamlo <no-reply@steamlo.local>',
+  emailFrom: process.env.EMAIL_FROM || 'RankRecs <no-reply@rankrecs.local>',
   /** OAuth client ID (Web application) from Google Cloud Console. Unset: Google sign-in is hidden. */
   googleClientId: process.env.GOOGLE_CLIENT_ID || null,
   /** OAuth2 app from discord.com/developers. Both unset: Discord sign-in is hidden. */

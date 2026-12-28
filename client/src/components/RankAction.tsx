@@ -1,4 +1,4 @@
-import type { GameDetails, RankedGame } from '@steamlo/shared'
+import type { GameDetails, RankedGame } from '@rankrecs/shared'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../lib/api'

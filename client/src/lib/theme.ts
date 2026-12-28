@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 export type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = 'steamlo.theme'
+const STORAGE_KEY = 'rankrecs.theme'
 const META_COLORS: Record<Theme, string> = { dark: '#0f141b', light: '#f4f6f9' }
 const listeners = new Set<() => void>()
 

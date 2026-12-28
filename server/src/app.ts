@@ -1,4 +1,4 @@
-import type { ApiError } from '@steamlo/shared';
+import type { ApiError } from '@rankrecs/shared';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';

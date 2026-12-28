@@ -2,7 +2,7 @@
 // which is public but undocumented, so every field is treated as optional and mapped defensively.
 // Search and review summaries come from the store services in storeService.ts.
 
-import type { GameDetails, GameSearchResponse, Platforms, ReviewSummary } from '@steamlo/shared';
+import type { GameDetails, GameSearchResponse, Platforms, ReviewSummary } from '@rankrecs/shared';
 import { notFound } from '../lib/errors';
 import { TtlCache } from '../lib/TtlCache';
 import { getJson } from './http';

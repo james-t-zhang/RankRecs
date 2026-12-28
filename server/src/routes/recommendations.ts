@@ -1,4 +1,4 @@
-import type { RecommendationsResponse } from '@steamlo/shared';
+import type { RecommendationsResponse } from '@rankrecs/shared';
 import { Router } from 'express';
 import { currentAuth, requireAuth } from '../auth/middleware';
 import type { AuthService } from '../auth/service';

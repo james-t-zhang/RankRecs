@@ -2,7 +2,7 @@
 // The chart is a weekly rollup of the top 100 apps by peak concurrent players, refreshed daily.
 // It only has app ids, so names, images, prices and reviews come from one batched GetItems call.
 
-import type { TrendingGame, TrendingResponse } from '@steamlo/shared';
+import type { TrendingGame, TrendingResponse } from '@rankrecs/shared';
 import { TtlCache } from '../lib/TtlCache';
 import { getJson } from './http';
 import { assetUrl, getStoreItems, mapStoreSearchItem } from './storeService';

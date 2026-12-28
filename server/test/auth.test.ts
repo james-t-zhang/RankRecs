@@ -121,7 +121,7 @@ describe.skipIf(!hasDb)('auth', () => {
       expect(res.body).toEqual({ verificationRequired: true, email: NORMALIZED });
       expect(res.body.token).toBeUndefined();
       expect(sent).toHaveLength(1);
-      expect(sent[0]!.subject).toMatch(/Confirm your Steamlo email/);
+      expect(sent[0]!.subject).toMatch(/Confirm your RankRecs email/);
       expect(await db.session.count()).toBe(0);
 
       const user = await db.user.findUniqueOrThrow({ where: { email: NORMALIZED } });
@@ -555,7 +555,7 @@ describe.skipIf(!hasDb)('private beta invites', () => {
     db,
     mailer,
     authRateLimit: 1000,
-    inviteCodes: ['Steamlo-Beta-7Q4X'],
+    inviteCodes: ['RankRecs-Beta-7Q4X'],
     google: { clientId: 'test-client', verify: fakeGoogle },
     steam: fakeSteam,
     discord: null,
@@ -584,7 +584,7 @@ describe.skipIf(!hasDb)('private beta invites', () => {
     expect(await db.user.count()).toBe(0);
     expect(sent).toHaveLength(0);
 
-    expect((await post('/api/auth/signup', { email: EMAIL, password: PASSWORD }, ' steamlo-beta-7q4x ')).status).toBe(202);
+    expect((await post('/api/auth/signup', { email: EMAIL, password: PASSWORD }, ' rankrecs-beta-7q4x ')).status).toBe(202);
     // Verifying the new account's email needs no invite: the account already exists.
     expect((await post('/api/auth/code/verify', { email: EMAIL, code: lastCode() })).status).toBe(200);
   });
@@ -594,19 +594,19 @@ describe.skipIf(!hasDb)('private beta invites', () => {
     const code = lastCode();
     const res = await post('/api/auth/code/verify', { email: EMAIL, code });
     expect([res.status, res.body.error.code]).toEqual([403, 'invite_required']);
-    expect((await post('/api/auth/code/verify', { email: EMAIL, code }, 'Steamlo-Beta-7Q4X')).status).toBe(200);
+    expect((await post('/api/auth/code/verify', { email: EMAIL, code }, 'RankRecs-Beta-7Q4X')).status).toBe(200);
   });
 
   it('needs an invite for a new provider account, but not for existing accounts', async () => {
     steamProfiles.set('gabe', steamProfile());
     const blocked = await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } });
     expect([blocked.status, blocked.body.error.code]).toEqual([403, 'invite_required']);
-    expect((await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } }, 'Steamlo-Beta-7Q4X')).status).toBe(200);
+    expect((await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } }, 'RankRecs-Beta-7Q4X')).status).toBe(200);
     // Signing in again later needs nothing.
     expect((await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } })).status).toBe(200);
 
     // An existing email account can add Google by signing in with it, no invite needed.
-    await post('/api/auth/signup', { email: EMAIL, password: PASSWORD }, 'Steamlo-Beta-7Q4X');
+    await post('/api/auth/signup', { email: EMAIL, password: PASSWORD }, 'RankRecs-Beta-7Q4X');
     await post('/api/auth/code/verify', { email: EMAIL, code: lastCode() });
     googleProfiles.set('ada', googleProfile());
     expect((await post('/api/auth/google', { idToken: 'ada' })).status).toBe(200);

@@ -1,4 +1,4 @@
-import type { ResolvedProfile } from '@steamlo/shared';
+import type { ResolvedProfile } from '@rankrecs/shared';
 import { Router } from 'express';
 import { badRequest } from '../lib/errors';
 import { getOwnedGames, getPlayerSummary, isSteamId64, resolveSteamId } from '../steam/webApi';

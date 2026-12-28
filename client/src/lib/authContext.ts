@@ -1,4 +1,4 @@
-import type { AuthSession, AuthUser } from '@steamlo/shared'
+import type { AuthSession, AuthUser } from '@rankrecs/shared'
 import { createContext, useContext } from 'react'
 
 export type AuthState =

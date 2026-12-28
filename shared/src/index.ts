@@ -178,7 +178,7 @@ export type Genre =
   | 'Indie';
 
 /**
- * Where a recommendation came from: Steamlo players with similar taste, Steam's "More like this",
+ * Where a recommendation came from: RankRecs players with similar taste, Steam's "More like this",
  * or popular games sharing a genre (when there's too little to go on for the others).
  */
 export type RecommendationSource = 'community' | 'steam' | 'genre';
@@ -224,7 +224,7 @@ export interface RisingGame extends GameSearchResult {
 
 export interface BrowseResponse {
   /**
-   * rising: games gaining players fastest, from Steamlo's hourly player counts.
+   * rising: games gaining players fastest, from RankRecs' hourly player counts.
    * chart: until there's a day of counts, the biggest climbers on Steam's weekly most-played chart.
    * genre: popular games in the chosen genres.
    */

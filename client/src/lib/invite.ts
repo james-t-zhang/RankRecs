@@ -2,7 +2,7 @@
 // redirects, and sent with every auth request (see api.ts). The server only checks it when
 // a new account would be created, so existing users never need one.
 
-const STORAGE_KEY = 'steamlo.invite'
+const STORAGE_KEY = 'rankrecs.invite'
 const MAX_LENGTH = 64
 
 export function getInvite(): string {

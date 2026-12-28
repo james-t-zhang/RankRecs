@@ -1,5 +1,5 @@
 {
-  "name": "steamlo",
+  "name": "rankrecs",
   "private": true,
   "description": "Steam game ranking app using head-to-head comparisons.",
   "workspaces": [

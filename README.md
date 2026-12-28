@@ -1,6 +1,6 @@
-# Steamlo
+# RankRecs
 
-A Steam game ranking app. Instead of assigning scores by hand, you answer head-to-head questions ("Which do you prefer?") and Steamlo places each game in your personal ranking, scored from 0 to 100.
+A Steam game ranking app. Instead of assigning scores by hand, you answer head-to-head questions ("Which do you prefer?") and RankRecs places each game in your personal ranking, scored from 0 to 100.
 
 Built as a responsive web app (desktop and mobile) designed to be wrapped as a native iOS and Android app.
 
@@ -9,7 +9,7 @@ Built as a responsive web app (desktop and mobile) designed to be wrapped as a n
 - **Trending games**: the home page shows Steam's weekly most-played games, with rank movement since last week and peak player counts.
 - **Steam game lookup**: search the Steam store and view price, Steam review rating, genres, screenshots and more.
 - **Accounts**: several ways in. Email and password (confirmed with an emailed code), a passwordless 6-digit email code, or continue with Google, Steam or Discord. Providers can be linked to one account from the Account page.
-- **For You**: recommendations for each game you play. Steamlo players who rank that game in their top 10 have similar taste, so the games they most often share are recommended first; Steam's "More like this" fills the rest of each sliding row. Until you rank games, your most played Steam games are used. Rows with few close matches are topped up with popular games of that game's main genre (marked with the genre and a [?]), and a second section, **Discover**, suggests well-reviewed games from genres unlike the ones you mostly play. With no Steam library or rankings, For You shows **Rising now** instead: games gaining players fastest over the last day, with genre filters.
+- **For You**: recommendations for each game you play. RankRecs players who rank that game in their top 10 have similar taste, so the games they most often share are recommended first; Steam's "More like this" fills the rest of each sliding row. Until you rank games, your most played Steam games are used. Rows with few close matches are topped up with popular games of that game's main genre (marked with the genre and a [?]), and a second section, **Discover**, suggests well-reviewed games from genres unlike the ones you mostly play. With no Steam library or rankings, For You shows **Rising now** instead: games gaining players fastest over the last day, with genre filters.
 - **Library setup**: new accounts are offered to connect Steam and import their library. Rankings Setup filters played games by hours, last played, genre, play mode, Steam Deck and controller support, then ranks them one after another. Leaving midway offers to resume from the Rankings page.
 - **Players**: look up any public Steam profile and its game library.
 - **Game ranking**: drag a game to "I liked it", "It was okay" or "I disliked it", then answer a few head-to-head questions (or call two games about the same, which ties them). Scores run from 100 for your favorite to 0 for your least favorite, so they describe your taste, not the game's general reception. Each ranked game can have your review and hours played (from Steam when linked, or typed in).
@@ -36,12 +36,12 @@ Built as a responsive web app (desktop and mobile) designed to be wrapped as a n
 | Server | Node.js, Express 5, TypeScript (tsx in dev, esbuild for builds) |
 | Database | PostgreSQL, Prisma 7 |
 | Auth | Argon2id password hashing, server-side sessions, email codes via Nodemailer + Resend, Google Identity Services (OpenID Connect, verified with `jose`), Steam OpenID 2.0, Discord OAuth2 |
-| Shared | `@steamlo/shared`: API types used by both client and server |
+| Shared | `@rankrecs/shared`: API types used by both client and server |
 | Testing | Vitest, Supertest, Testing Library |
 | Planned | Capacitor |
 
 ```
-steamlo/
+rankrecs/
 ├── client/   React app (mobile-first, responsive)
 ├── server/   Express API: Steam integration, accounts, database
 └── shared/   TypeScript types for the API contract
@@ -68,11 +68,11 @@ People can't reliably say a game "is a 73", but they can say which of two games 
 - **No account enumeration**: a wrong password and an unknown email get the same error and take the same time, and requesting a code looks the same whether or not the account exists.
 - **Rate limiting** caps sign-in, sign-up and code requests per IP.
 - **Google sign-in asks only for `openid email profile`** (name, email, picture), with no access to Gmail, Drive or anything else. The server verifies the ID token's signature against Google's public keys and checks its issuer, audience and expiry. Returning users are matched by Google account ID; a Google-verified email links to an existing account instead of creating a duplicate.
-- **Steam sign-in shares only a SteamID**: no email or password. The server confirms each response directly with Steam, and only accepts responses addressed to Steamlo's own callback page, so a Steam login made for another site can't be replayed here. Stale (over 5 minutes) and reused responses are rejected.
+- **Steam sign-in shares only a SteamID**: no email or password. The server confirms each response directly with Steam, and only accepts responses addressed to RankRecs' own callback page, so a Steam login made for another site can't be replayed here. Stale (over 5 minutes) and reused responses are rejected.
 - **Discord sign-in asks only for `identify email`**: no servers, friends or messages. The client secret stays on the server, the access token is read once and then revoked, and an email is only used for linking if Discord has verified it.
 - **Login CSRF protection**: Steam and Discord redirects carry a random `state` saved in the tab before leaving, so a sign-in response planted from elsewhere is ignored.
 - **Account takeover protection**: if someone signs up with an email they don't own, the account stays unverified. When the real owner later signs in with an email code or Google, the unverified password is discarded.
-- **Security headers**: the API sends Helmet's headers (HSTS, nosniff, no framing) with a Content Security Policy that allows nothing, since it only serves JSON. Production client builds carry their own CSP: scripts only from Steamlo and Google's sign-in button (the inline theme script is allowed by hash, computed at build time), images only from Steam, Google and Discord, and connections only to the API.
+- **Security headers**: the API sends Helmet's headers (HSTS, nosniff, no framing) with a Content Security Policy that allows nothing, since it only serves JSON. Production client builds carry their own CSP: scripts only from RankRecs and Google's sign-in button (the inline theme script is allowed by hash, computed at build time), images only from Steam, Google and Discord, and connections only to the API.
 - **Private beta**: with `BETA_INVITE_CODES` set, creating an account (by password, email code, Google, Steam or Discord) needs one of the codes. Existing accounts sign in as usual. Codes can be shared as a link (`/account?invite=CODE`); the client keeps the code through the Steam and Discord redirects and sends it as an `X-Invite-Code` header. It is checked only at the moment an account would be created, so it reveals nothing about which emails are registered.
 
 ## Getting Started
@@ -91,7 +91,7 @@ cp server/.env.example server/.env   # then fill in DATABASE_URL and, optionally
 npm run db:deploy -w server          # create the database tables
 ```
 
-Create the databases named in `DATABASE_URL` and `TEST_DATABASE_URL` first (e.g. `CREATE DATABASE steamlo;`).
+Create the databases named in `DATABASE_URL` and `TEST_DATABASE_URL` first (e.g. `CREATE DATABASE rankrecs;`).
 
 ### Running Locally
 
@@ -127,7 +127,7 @@ All errors use the shape `{ "error": { "code": string, "message": string } }`.
 | GET 🔒 | `/api/rankings/library` | Played games from the linked Steam library, with genres, play modes, Steam Deck and controller support for filtering. `409` if Steam isn't linked. |
 | PATCH 🔒 | `/api/rankings/:appId` | Body `{ review?, hours? }`; `null` clears a field |
 | GET 🔒 | `/api/recommendations?cc=<country>` | One row per game you played (top ranked, or most played on Steam), with community picks first, then Steam and genre fill-ins, plus Discover rows of contrasting genres |
-| GET | `/api/games/browse?genres=<list>&cc=<country>` | Without genres, games gaining players fastest over a day (from Steamlo's hourly player counts; the weekly chart's climbers until a day of counts exists). With genres (up to 5), the most popular games in any of them. |
+| GET | `/api/games/browse?genres=<list>&cc=<country>` | Without genres, games gaining players fastest over a day (from RankRecs' hourly player counts; the weekly chart's climbers until a day of counts exists). With genres (up to 5), the most popular games in any of them. |
 | GET | `/api/games/trending?cc=<country>` | Steam's weekly most-played games (official chart), games only, with rank change and peak players. Cached for an hour. |
 | GET | `/api/games/:appId?cc=<country>` | Store details for one app |
 | GET | `/api/players/:steamId` | Public profile summary. Requires `STEAM_API_KEY`. |

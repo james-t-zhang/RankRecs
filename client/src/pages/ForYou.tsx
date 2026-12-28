@@ -1,4 +1,4 @@
-import type { BrowseResponse, DiscoverRow, Genre, RecommendationRow, RecommendedGame, RisingGame } from '@steamlo/shared'
+import type { BrowseResponse, DiscoverRow, Genre, RecommendationRow, RecommendedGame, RisingGame } from '@rankrecs/shared'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Carousel } from '../components/Carousel'
@@ -145,7 +145,7 @@ function RecommendationCard({ game }: { game: RecommendedGame }) {
       <Link to={`/games/${game.appId}`} className="trending-card">
         <div className="trending-image">
           <img src={game.headerImageUrl} alt="" loading="lazy" width={460} height={215} />
-          {game.source === 'community' && <span className="rec-source">Steamlo pick</span>}
+          {game.source === 'community' && <span className="rec-source">RankRecs pick</span>}
         </div>
         <div className="trending-body">
           <span className="result-name">{game.name}</span>

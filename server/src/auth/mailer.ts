@@ -39,9 +39,9 @@ export function createMailer(): Mailer {
 export function verifyEmailEmail(to: string, code: string, ttlMinutes: number): Email {
   return {
     to,
-    subject: `Confirm your Steamlo email: ${code}`,
-    text: `Welcome to Steamlo! Enter this code to confirm your email and finish creating your account:\n\n${code}\n\nIt expires in ${ttlMinutes} minutes. If you didn't sign up, you can ignore this email.`,
-    html: `<p>Welcome to Steamlo! Enter this code to confirm your email and finish creating your account:</p>
+    subject: `Confirm your RankRecs email: ${code}`,
+    text: `Welcome to RankRecs! Enter this code to confirm your email and finish creating your account:\n\n${code}\n\nIt expires in ${ttlMinutes} minutes. If you didn't sign up, you can ignore this email.`,
+    html: `<p>Welcome to RankRecs! Enter this code to confirm your email and finish creating your account:</p>
 <p style="font-size:28px;font-weight:700;letter-spacing:6px;font-family:monospace">${code}</p>
 <p>It expires in ${ttlMinutes} minutes. If you didn't sign up, you can ignore this email.</p>`,
   };
@@ -50,9 +50,9 @@ export function verifyEmailEmail(to: string, code: string, ttlMinutes: number): 
 export function signInCodeEmail(to: string, code: string, ttlMinutes: number): Email {
   return {
     to,
-    subject: `Your Steamlo sign-in code: ${code}`,
-    text: `Your Steamlo sign-in code is ${code}\n\nIt expires in ${ttlMinutes} minutes. If you didn't request it, you can ignore this email.`,
-    html: `<p>Your Steamlo sign-in code is</p>
+    subject: `Your RankRecs sign-in code: ${code}`,
+    text: `Your RankRecs sign-in code is ${code}\n\nIt expires in ${ttlMinutes} minutes. If you didn't request it, you can ignore this email.`,
+    html: `<p>Your RankRecs sign-in code is</p>
 <p style="font-size:28px;font-weight:700;letter-spacing:6px;font-family:monospace">${code}</p>
 <p>It expires in ${ttlMinutes} minutes. If you didn't request it, you can ignore this email.</p>`,
   };

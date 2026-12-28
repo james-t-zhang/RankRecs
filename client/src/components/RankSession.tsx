@@ -1,4 +1,4 @@
-import type { RankAnswer, RankCategory, RankedGame, RankGameRef, RankResponse, RankVerdict } from '@steamlo/shared'
+import type { RankAnswer, RankCategory, RankedGame, RankGameRef, RankResponse, RankVerdict } from '@rankrecs/shared'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { api, ApiRequestError } from '../lib/api'
 import { useAuth } from '../lib/authContext'

@@ -1,4 +1,4 @@
-import type { RankedGame, UpdateRankingRequest } from '@steamlo/shared'
+import type { RankedGame, UpdateRankingRequest } from '@rankrecs/shared'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '../lib/api'
 import { describedBy } from '../lib/aria'

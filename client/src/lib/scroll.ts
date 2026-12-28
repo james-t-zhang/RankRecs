@@ -5,7 +5,7 @@ import { useLocation, useNavigationType } from 'react-router'
 // return to exactly where you were. Positions are saved per history entry (location.key) in
 // sessionStorage, so they also survive a reload.
 
-const STORAGE_KEY = 'steamlo.scroll'
+const STORAGE_KEY = 'rankrecs.scroll'
 /** Content can arrive a moment after navigation (images, async data): keep trying this long. */
 const RESTORE_WINDOW_MS = 1000
 
