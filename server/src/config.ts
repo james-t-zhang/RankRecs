@@ -20,6 +20,8 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL ?? '',
   /** SMTP connection URL, e.g. smtps://user:pass@smtp.example.com:465. Unset: emails are logged to the console. */
   smtpUrl: process.env.SMTP_URL || null,
+  /** Resend API key (a sending-only key is enough). Used instead of SMTP_URL when set. */
+  resendApiKey: process.env.RESEND_API_KEY || null,
   emailFrom: process.env.EMAIL_FROM || 'RankRecs <no-reply@rankrecs.local>',
   /** OAuth client ID (Web application) from Google Cloud Console. Unset: Google sign-in is hidden. */
   googleClientId: process.env.GOOGLE_CLIENT_ID || null,
