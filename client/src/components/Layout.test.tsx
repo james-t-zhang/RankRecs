@@ -46,6 +46,22 @@ describe('private beta wall', () => {
     expect(screen.queryByRole('heading', { name: 'Rankings' })).toBeNull()
   })
 
+  it('lets signed-out visitors read the privacy and terms pages, which the wall links to', async () => {
+    mockApi(true)
+    renderApp('/privacy')
+    expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Welcome to RankRecs' })).toBeNull()
+    cleanup()
+
+    renderApp('/terms')
+    expect(await screen.findByRole('heading', { name: 'Terms of use' })).toBeTruthy()
+    cleanup()
+
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Welcome to RankRecs' })
+    expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy')
+  })
+
   it('opens the app once signed in', async () => {
     localStorage.setItem('rankrecs.session', 't'.repeat(43))
     mockApi(true)

@@ -415,6 +415,31 @@ button {
   text-align: center;
 }
 
+.legal-links {
+  margin-top: 1.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+/* Privacy and terms */
+.legal {
+  max-width: 42rem;
+  line-height: 1.6;
+}
+
+.legal h2 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.legal ul {
+  padding-left: 1.25rem;
+}
+
+.legal li + li {
+  margin-top: 0.5rem;
+}
+
 @media (min-width: 768px) {
   .hero-logo {
     margin: 1rem 0 2rem;

@@ -64,11 +64,15 @@ function useNavIndicator(pathname: string, shown: boolean) {
 
 /**
  * During the private beta (the server has invite codes) signed-out visitors only get the sign-in
- * wall; the API refuses them anything else anyway. Sign-in callbacks still go through.
+ * wall; the API refuses them anything else anyway. Sign-in callbacks and the privacy and terms
+ * pages (which Google links to from its sign-in screen) still go through.
  */
+const OPEN_PATHS = new Set(['/privacy', '/terms'])
+
 function useBetaWall(pathname: string): 'wall' | 'pending' | null {
   const { state } = useAuth()
-  const signedOut = state.status === 'signedOut' && !pathname.startsWith('/auth/callback/')
+  const signedOut =
+    state.status === 'signedOut' && !pathname.startsWith('/auth/callback/') && !OPEN_PATHS.has(pathname)
   const providers = useAsync(signedOut ? 'providers' : null, (signal) => api.auth.providers(signal), { cache: true })
   if (providers.status === 'loading') return 'pending'
   return providers.status === 'success' && providers.data.inviteOnly ? 'wall' : null

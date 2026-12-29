@@ -10,6 +10,7 @@ import { Rankings } from './pages/Rankings'
 import { RankSetup } from './pages/RankSetup'
 import { Search } from './pages/Search'
 import { Players } from './pages/Players'
+import { Privacy, Terms } from './pages/Legal'
 
 /** The app with its router, as mounted by main.tsx. */
 export function Root() {
@@ -33,6 +34,8 @@ export default function App() {
         <Route path="for-you" element={<ForYou />} />
         <Route path="players" element={<Players />} />
         <Route path="account" element={<Account />} />
+        <Route path="privacy" element={<Privacy />} />
+        <Route path="terms" element={<Terms />} />
         {/* Old links */}
         <Route path="settings" element={<Navigate to="/account" replace />} />
         <Route path="auth/callback/:provider" element={<AuthCallback />} />

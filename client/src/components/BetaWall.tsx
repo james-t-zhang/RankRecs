@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { AccountPanel } from './AccountPanel'
 
 /** What signed-out visitors see during the private beta: sign in, or create an account with an invite. */
@@ -12,6 +13,9 @@ export function BetaWall() {
         Rank the games you play with quick head-to-head picks, and get recommendations from players with similar taste.
       </p>
       <AccountPanel />
+      <p className="legal-links muted">
+        <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link>
+      </p>
     </section>
   )
 }
