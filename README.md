@@ -30,6 +30,17 @@ Built as a responsive web app (desktop and mobile) designed to be wrapped as a n
 - [ ] Closed beta testing: invites sent in waves, feedback from testers, fixes between waves
 - [ ] iOS and Android builds (Capacitor)
 
+## Backups
+
+A GitHub Actions workflow (`.github/workflows/backup.yml`) dumps the production database every night, encrypts it with a passphrase and keeps it for 30 days as a workflow artifact. It needs two repository secrets: `BACKUP_DATABASE_URL` (the database's public connection URL) and `BACKUP_PASSPHRASE`.
+
+To restore, download the artifact from the workflow run, then:
+
+```sh
+gpg --decrypt rankrecs.dump.gpg > rankrecs.dump
+pg_restore --clean --if-exists --no-owner --dbname "$DATABASE_URL" rankrecs.dump
+```
+
 ## Tech Stack
 
 | Layer | Tools |

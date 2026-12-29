@@ -1,0 +1,47 @@
+# Nightly database backup: pg_dump of the production database, encrypted with a passphrase
+# (this repo is public, and so are its workflow artifacts), kept as an artifact for 30 days.
+# Restoring: see "Backups" in the README.
+name: Database backup
+
+on:
+  schedule:
+    - cron: '17 9 * * *' # daily, 09:17 UTC
+  workflow_dispatch: # "Run workflow" button, for a backup on demand
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::error::Set the BACKUP_DATABASE_URL and BACKUP_PASSPHRASE repository secrets."
+            exit 1
+          fi
+
+      - name: Dump
+        # pg_dump from Postgres 18, which can dump any server up to 18. Custom format: compressed,
+        # and pg_restore can restore all of it or single tables.
+        run: docker run --rm -e DATABASE_URL postgres:18 sh -c 'pg_dump --format=custom --no-owner "$DATABASE_URL"' > rankrecs.dump
+
+      - name: Encrypt
+        run: |
+          test -s rankrecs.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output rankrecs.dump.gpg rankrecs.dump <<< "$PASSPHRASE"
+          rm rankrecs.dump
+          echo "STAMP=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rankrecs-db-${{ env.STAMP }}
+          path: rankrecs.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
