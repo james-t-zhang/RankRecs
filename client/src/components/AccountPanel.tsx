@@ -9,7 +9,7 @@ import { describedBy } from '../lib/aria'
 import { FormAction, FormError, Steps } from './Form'
 import { GoogleButton } from './GoogleButton'
 import { DiscordButton, SteamButton } from './ProviderButtons'
-import { Spinner } from './Status'
+import { Loading } from './Status'
 
 const PASSWORD_MIN_LENGTH = 8
 
@@ -37,7 +37,7 @@ export function AccountPanel() {
   const { state } = useAuth()
   return (
     <div className="panel">
-      {state.status === 'loading' && <Spinner label="Checking your session" />}
+      {state.status === 'loading' && <Loading label="Checking your session" />}
       {state.status === 'signedOut' && <SignIn />}
       {state.status === 'signedIn' && <SignedIn user={state.user} />}
     </div>
@@ -146,7 +146,7 @@ function SignIn() {
               />
             )}
           </div>
-          {google.pending && <Spinner label="Signing in with Google" />}
+          {google.pending && <Loading label="Signing in with Google" />}
           <FormError message={google.error} />
         </>
       )}
@@ -533,7 +533,7 @@ function ConnectedAccounts({ user }: { user: AuthUser }) {
               <DiscordButton label="Connect Discord" onClick={() => startDiscord(available.discord!.clientId, 'link')} />
             )}
           </div>
-          {google.pending && <Spinner label="Connecting Google" />}
+          {google.pending && <Loading label="Connecting Google" />}
           <FormError message={google.error} />
         </>
       )}

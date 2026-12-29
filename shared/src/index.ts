@@ -21,6 +21,8 @@ export interface GameSearchResult {
   imageUrl: string;
   /** Formatted price, e.g. "$24.99" or "Free to Play". Null when Steam lists no price (e.g. unreleased). */
   price: string | null;
+  /** The same price in cents of the store currency (USD by default): 0 when free, null when not for sale. */
+  priceCents: number | null;
   reviews: ReviewSummary | null;
   platforms: Platforms;
 }
@@ -188,6 +190,8 @@ export interface RecommendedGame extends GameSearchResult {
   source: RecommendationSource;
   /** For community picks: how many similar players rank it near the top. Null otherwise. */
   fans: number | null;
+  /** Its genres, from its top Steam tags, for the genre filter. */
+  genres: Genre[];
 }
 
 /** "Because you play X: consider ..." */

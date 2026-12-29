@@ -39,7 +39,7 @@ export const hadesSearch = {
         reviews: {
           summary_filtered: { review_count: 280000, percent_positive: 98, review_score_label: 'Overwhelmingly Positive' },
         },
-        best_purchase_option: { formatted_final_price: '$24.99' },
+        best_purchase_option: { formatted_final_price: '$24.99', final_price_in_cents: '2499' },
       },
       {
         id: 216150,

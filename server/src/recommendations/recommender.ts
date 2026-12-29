@@ -22,7 +22,7 @@ import type { Db } from '../db/prisma';
 import type { User } from '../generated/prisma/client';
 import { getSimilarApps } from '../steam/similar';
 import { assetUrl, getStoreItems, mapStoreSearchItem, type RawStoreItem } from '../steam/storeService';
-import { getGenreTagIds, getTagNames } from '../steam/tags';
+import { genresOf, getGenreTagIds, getTagNames } from '../steam/tags';
 import { getOwnedGames } from '../steam/webApi';
 import { discoverGenres, genreProfile, keyGenres, popularInGenre } from './genres';
 
@@ -132,7 +132,7 @@ export function createRecommender(db: Db) {
     );
 
     const wanted = new Set(sources.flatMap((s) => [...s.community.map((c) => c.appId), ...s.steam]));
-    const items = wanted.size > 0 ? await getStoreItems([...wanted], cc) : new Map<number, RawStoreItem>();
+    const items = wanted.size > 0 ? await getStoreItems([...wanted], cc, { tags: true }) : new Map<number, RawStoreItem>();
 
     /** Popular games in a genre, minus anything owned or ranked. */
     async function genrePicks(genre: Genre): Promise<RawStoreItem[]> {
@@ -144,7 +144,13 @@ export function createRecommender(db: Db) {
     function toRecommendation(item: RawStoreItem | undefined, source: RecommendationSource, fans: number | null) {
       const game = item && mapStoreSearchItem(item);
       if (!item || !game) return null;
-      return { ...game, headerImageUrl: assetUrl(item, item.assets?.header), source, fans } satisfies RecommendedGame;
+      return {
+        ...game,
+        headerImageUrl: assetUrl(item, item.assets?.header),
+        source,
+        fans,
+        genres: genresOf(item.tagids, tagNames),
+      } satisfies RecommendedGame;
     }
 
     /** Collects up to ROW_SIZE unique recommendations. */

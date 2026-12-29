@@ -2,9 +2,10 @@ import type { GameSearchResult } from '@rankrecs/shared'
 import { Link, useNavigationType, useSearchParams } from 'react-router'
 import { ReviewBadge } from '../components/ReviewBadge'
 import { Trending } from '../components/Trending'
-import { EmptyState, ErrorMessage, Spinner } from '../components/Status'
+import { EmptyState, ErrorMessage, RowsLoading } from '../components/Status'
 import { api } from '../lib/api'
 import { useAsync, useDebouncedValue } from '../lib/hooks'
+import { GameHover } from '../components/GamePreview'
 
 const MIN_QUERY_LENGTH = 2
 
@@ -46,7 +47,7 @@ export function Search() {
       </form>
 
       {search.status === 'idle' && <Trending />}
-      {search.status === 'loading' && <Spinner label="Searching" />}
+      {search.status === 'loading' && <RowsLoading label="Searching" />}
       {search.status === 'error' && <ErrorMessage error={search.error} onRetry={search.retry} />}
       {search.status === 'success' &&
         (search.data.results.length === 0 ? (
@@ -74,7 +75,7 @@ export function Search() {
 
 function SearchResultItem({ game }: { game: GameSearchResult }) {
   return (
-    <li>
+    <GameHover game={game}>
       <Link to={`/games/${game.appId}`} className="result">
         <img src={game.imageUrl} alt="" className="result-image" loading="lazy" width={231} height={87} />
         <div className="result-body">
@@ -87,6 +88,6 @@ function SearchResultItem({ game }: { game: GameSearchResult }) {
           )}
         </div>
       </Link>
-    </li>
+    </GameHover>
   )
 }

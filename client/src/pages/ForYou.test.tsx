@@ -29,6 +29,8 @@ const game = {
   imageUrl: '',
   headerImageUrl: '',
   price: 'Free to Play',
+  priceCents: 0,
+  genres: [],
   reviews: null,
   platforms: { windows: true, mac: false, linux: false },
 }
@@ -40,21 +42,41 @@ const recs: RecommendationsResponse = {
       game: { appId: 730, name: 'Counter-Strike 2', imageUrl: '' },
       genre: null,
       recommendations: [
-        { ...game, appId: 1422450, name: 'Deadlock', source: 'community', fans: 3 },
-        { ...game, appId: 1172470, name: 'Apex Legends', source: 'steam', fans: null },
+        { ...game, appId: 1422450, name: 'Deadlock', source: 'community', fans: 3, genres: ['Shooter'] },
+        {
+          ...game,
+          appId: 1172470,
+          name: 'Apex Legends',
+          source: 'steam',
+          fans: null,
+          price: '$19.99',
+          priceCents: 1999,
+          genres: ['Shooter'],
+        },
       ],
     },
     {
       game: { appId: 216150, name: 'MapleStory', imageUrl: '' },
       genre: 'Platformer',
-      recommendations: [{ ...game, appId: 1030300, name: 'Hollow Knight: Silksong', source: 'genre', fans: null }],
+      recommendations: [
+        {
+          ...game,
+          appId: 1030300,
+          name: 'Hollow Knight: Silksong',
+          source: 'genre',
+          fans: null,
+          price: '$19.99',
+          priceCents: 1999,
+          genres: ['Platformer', 'Metroidvania'],
+        },
+      ],
     },
   ],
   discover: [
     {
       genre: 'Puzzle',
       insteadOf: 'Shooter',
-      games: [{ ...game, appId: 620, name: 'Portal 2', source: 'genre', fans: null }],
+      games: [{ ...game, appId: 620, name: 'Portal 2', source: 'genre', fans: null, price: '$9.99', priceCents: 999, genres: ['Puzzle'] }],
     },
   ],
 }
@@ -150,15 +172,61 @@ describe('For You', () => {
     expect(await screen.findByText(/\+150% players today/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Connect Steam' }).getAttribute('href')).toBe('/account')
 
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     fireEvent.click(screen.getByRole('button', { name: 'RPG' }))
     expect(await screen.findByRole('link', { name: /ELDEN RING/ })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'By genre' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'RPG' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: /Filters/ }).textContent).toBe('Filters1')
 
     unmount()
     renderPage()
     expect(await screen.findByRole('heading', { name: 'Rising now' })).toBeTruthy()
-    expect((await screen.findByRole('button', { name: 'RPG' })).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    expect(screen.getByRole('button', { name: 'RPG' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('filters recommendations by price, hiding rows left empty', async () => {
+    localStorage.setItem('rankrecs.session', 't'.repeat(43))
+    mockApi(recs)
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Because you play…' })
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Free' }))
+
+    const row = screen.getByRole('region', { name: 'Because you played Counter-Strike 2' })
+    expect(within(row).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      expect.stringContaining('Counter-Strike 2'),
+      expect.stringContaining('Deadlock'),
+    ])
+    expect(screen.queryByRole('region', { name: /MapleStory/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Discover' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Free' }))
+    fireEvent.click(screen.getByRole('button', { name: '$10 to $30' }))
+    expect(screen.getByRole('link', { name: /Apex Legends/ })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Deadlock/ })).toBeNull()
+  })
+
+  it('filters recommendations by genre, offering only genres they have', async () => {
+    localStorage.setItem('rankrecs.session', 't'.repeat(43))
+    mockApi(recs)
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Because you play…' })
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    const genres = within(screen.getByRole('group', { name: 'Genre' })).getAllByRole('button')
+    expect(genres.map((b) => b.textContent)).toEqual(['Puzzle', 'Platformer', 'Shooter', 'Metroidvania'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Puzzle' }))
+    expect(screen.getByRole('region', { name: 'Discover Puzzle' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: /Counter-Strike 2/ })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Free' }))
+    expect(screen.getByText(/No recommendations match these filters/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByRole('region', { name: /Counter-Strike 2/ })).toBeTruthy()
   })
 
   it('asks signed-out visitors to sign in', async () => {

@@ -64,6 +64,11 @@
   box-sizing: border-box;
 }
 
+/* Always leave room for the scrollbar, so short and long pages center at the same x. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
@@ -196,9 +201,101 @@ button {
   padding: 1rem 1rem calc(var(--tabbar-height) + var(--safe-bottom) + 1.5rem);
 }
 
+/* Switching tabs (Layout.tsx) runs a view transition: the old page slides out and fades while
+   the new one slides in the same direction, the way the tab moved along the menu. The rest of
+   the screen is not animated, so the bars stay put and the tab highlight keeps its own slide.
+   Browsers without view transitions switch instantly.
+   All of it applies only while data-page-direction is set (just for the tab switch), so other
+   view transitions, like the theme wipe, keep the whole screen as one layer. */
+:root[data-page-direction] .content {
+  view-transition-name: page;
+}
+
+:root[data-page-direction] .topbar {
+  view-transition-name: topbar;
+}
+
+:root[data-page-direction]::view-transition-old(root),
+:root[data-page-direction]::view-transition-new(root),
+:root[data-page-direction]::view-transition-old(topbar),
+:root[data-page-direction]::view-transition-new(topbar),
+:root[data-page-direction]::view-transition-group(topbar) {
+  animation: none;
+}
+
+:root[data-page-direction]::view-transition-old(root),
+:root[data-page-direction]::view-transition-old(topbar) {
+  display: none;
+}
+
+/* Keep the bars above the sliding page (the mobile tab bar sits over the content). */
+:root[data-page-direction]::view-transition-group(topbar) {
+  z-index: 1;
+}
+
+:root[data-page-direction]::view-transition-group(page) {
+  animation-duration: 0.3s;
+}
+
+:root[data-page-direction]::view-transition-old(page) {
+  animation: 0.2s ease-in both page-out;
+}
+
+:root[data-page-direction]::view-transition-new(page) {
+  animation: 0.3s cubic-bezier(0.32, 0.72, 0, 1) 0.05s both page-in;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--page-shift) * 1));
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--page-shift) * -1));
+  }
+}
+
+:root {
+  --page-shift: 0px;
+}
+
+:root[data-page-direction='right'] {
+  --page-shift: 32px;
+}
+
+:root[data-page-direction='left'] {
+  --page-shift: -32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-page-direction]::view-transition-group(page),
+  :root[data-page-direction]::view-transition-old(page),
+  :root[data-page-direction]::view-transition-new(page) {
+    animation: none;
+  }
+}
+
 .page {
   max-width: 960px;
   margin: 0 auto;
+}
+
+/* Page titles sit in the same band on every page, whether or not buttons share their row
+   (Rankings' Setup, For You's Filters), so switching tabs doesn't nudge the title. */
+.page > h1,
+.page-title-row {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 1rem;
+}
+
+.beta-wall > h1 {
+  justify-content: center;
 }
 
 /* ---------- Controls ---------- */
@@ -297,18 +394,57 @@ button {
   margin: 0;
 }
 
-.spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+/* Loading (Status.tsx): shimmering stand-ins shaped like what's coming, instead of a spinner.
+   The bars are blurred like out-of-focus text; pictures are plain blocks. Both share the sheen
+   sweeping left to right (.skeleton and its keyframes are with the game preview below). */
+.status-loading {
+  display: grid;
+  gap: 0.9rem;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+.skeleton-lines {
+  display: grid;
+  gap: 0.6rem;
+  width: min(100%, 32rem);
+}
+
+.skeleton-lines .skeleton {
+  height: 0.8rem;
+}
+
+.skeleton-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 460 / 215;
+  background: linear-gradient(90deg, var(--border) 25%, var(--surface-hover) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-sweep 1.2s linear infinite;
+}
+
+.skeleton-header {
+  max-width: 460px;
+  border-radius: var(--radius);
+}
+
+.skeleton-thumb {
+  flex-shrink: 0;
+  width: 120px;
+  aspect-ratio: 231 / 87;
+  border-radius: 6px;
+}
+
+.skeleton-card .trending-body,
+.skeleton-card .result-body {
+  flex: 1;
+}
+
+.skeleton-card .skeleton-lines {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-image {
+    animation: none;
   }
 }
 
@@ -712,10 +848,6 @@ button {
   color: var(--muted);
 }
 
-.browse-genres {
-  margin-bottom: 0.5rem;
-}
-
 /* Changing the genre filter: old games fade out, new ones fade in. */
 .browse-results {
   position: relative;
@@ -1042,8 +1174,10 @@ button {
 
 /* Google's button lives in a light-scheme iframe. If the page around it is dark, browsers
    paint that iframe an opaque white box, so keep this container light to stay transparent. */
+/* A fixed height: Google's button arrives late, and may then swap itself for a "Continue as …"
+   one in an iframe that starts at 0px. Neither may move what's below it. */
 .google-button {
-  min-height: 44px;
+  height: 44px;
   display: flex;
   justify-content: center;
   color-scheme: light;
@@ -1378,6 +1512,13 @@ li,
   max-width: 65ch;
 }
 
+/* Short centered lines span the full width, so they center on the page (or the grid above),
+   not within a 65ch box at the left. */
+.trending-end,
+.legal-links {
+  max-width: none;
+}
+
 .field-hint {
   display: block;
   font-size: 0.8125rem;
@@ -1617,10 +1758,7 @@ li,
 /* ---------- Rankings ---------- */
 
 .page-title-row {
-  display: flex;
-  align-items: center;
   gap: 0.6rem;
-  margin-bottom: 1rem;
 }
 
 .page-title-row h1 {
@@ -2584,4 +2722,303 @@ li,
 .invite-box p {
   margin: 0;
   font-size: 0.9375rem;
+}
+
+/* ---------- For You filters ---------- */
+
+.filter-button {
+  gap: 0.45rem;
+}
+
+.filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.filter-section {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.filter-section h3 {
+  margin: 0;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.filter-section .filter-hint {
+  font-size: 0.8125rem;
+}
+
+.filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.no-matches {
+  margin: 1rem 0;
+}
+
+/* ---------- Game hover preview ---------- */
+
+/* With a mouse, the hovered card grows 15%: the header images are 460px wide and cards at most
+   about 320px, so even enlarged they're drawn below their real size and stay sharp. */
+@media (hover: hover) and (pointer: fine) {
+  .game-hover {
+    position: relative;
+    transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .game-hover:hover {
+    z-index: 2;
+    transform: scale(1.15);
+  }
+
+  .game-hover:hover .trending-card {
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+  }
+
+  /* Search results are full-width rows: a small lift is enough. */
+  .result-list .game-hover:hover {
+    transform: scale(1.02);
+  }
+
+  /* Room inside the sideways rows for an enlarged card, which they would otherwise clip. The
+     sides bleed into the page margin; top and bottom add space, so nothing above or below is
+     overlapped (an overlapping row would catch clicks meant for the heading above it). */
+  .carousel-track {
+    margin-inline: -1.25rem;
+    padding: 1.25rem;
+    scroll-padding-inline: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-hover {
+    transition: none;
+  }
+}
+
+.game-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+  animation: hover-help-in 160ms ease-out;
+}
+
+.game-preview {
+  position: fixed;
+  z-index: 91;
+  width: min(22rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.4);
+  animation: game-preview-in 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes game-preview-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Leaving: the preview and the dim and blur fade out quickly (FADE_OUT in GamePreview.tsx).
+   Hovering again mid-fade drops the class, and they fade back in. */
+.game-preview.is-closing,
+.game-preview-backdrop.is-closing {
+  animation: game-preview-out 150ms ease-in forwards;
+}
+
+@keyframes game-preview-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.game-preview-slides {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--border);
+}
+
+.game-preview-slides img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.game-preview-slides img.is-shown {
+  opacity: 1;
+}
+
+.game-preview-dots {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.game-preview-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.45);
+}
+
+.game-preview-dots span.is-shown {
+  background: #fff;
+}
+
+.game-preview-body {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.game-preview-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.game-preview-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.game-preview-title a:hover {
+  text-decoration: underline;
+}
+
+/* The details' parts have fixed heights, so the loading placeholder takes the same room and
+   the preview opens at its final size. */
+.game-preview-details {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.game-preview-details.is-loaded {
+  animation: hover-help-in 0.25s ease-out;
+}
+
+.game-preview-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 1.5rem;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.game-preview-tags {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  height: 1.75rem;
+  overflow: hidden;
+}
+
+.game-preview-tags .tag {
+  flex-shrink: 0;
+}
+
+/* Loading: blurred bars with a sheen sweeping left to right. */
+.skeleton {
+  display: block;
+  width: 100%;
+  height: 0.75em;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--border) 25%, var(--surface-hover) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  filter: blur(1.5px);
+  animation: skeleton-sweep 1.2s linear infinite;
+}
+
+.skeleton-tag {
+  width: 4.5rem;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.is-loading .game-preview-summary {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.game-preview-price {
+  font-weight: 700;
+}
+
+.game-preview-summary {
+  display: -webkit-box;
+  height: calc(0.875rem * 1.45 * 4);
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.game-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.game-preview-actions .rank-action {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-preview,
+  .game-preview-backdrop,
+  .game-preview-slides img,
+  .game-preview-details.is-loaded,
+  .skeleton {
+    animation: none;
+    transition: none;
+  }
 }

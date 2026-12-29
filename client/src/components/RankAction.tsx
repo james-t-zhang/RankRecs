@@ -8,7 +8,10 @@ import { RankSession } from './RankSession'
 import { ScoreCircle } from './ScoreCircle'
 
 /** The game page's ranking button: rank it, or its score if it's already ranked. */
-export function RankAction({ game }: { game: GameDetails }) {
+/** What ranking a game needs: enough to show it and its price. */
+type RankableGame = Pick<GameDetails, 'appId' | 'name' | 'headerImageUrl' | 'isFree' | 'price'>
+
+export function RankAction({ game }: { game: RankableGame }) {
   const { state } = useAuth()
   const signedIn = state.status === 'signedIn'
   const rankings = useAsync(signedIn ? 'rankings' : null, (signal) => api.getRankings(signal), { cache: true })

@@ -4,7 +4,8 @@ import { Link } from 'react-router'
 import { api } from '../lib/api'
 import { useAsync, useViewState } from '../lib/hooks'
 import { ReviewBadge } from './ReviewBadge'
-import { ErrorMessage, Spinner } from './Status'
+import { CardsLoading, ErrorMessage } from './Status'
+import { GameHover } from './GamePreview'
 
 /** Rows shown at first, and added each time the list nears the bottom of the screen. */
 const ROWS_PER_BATCH = 4
@@ -56,7 +57,7 @@ export function Trending() {
         )}
       </div>
 
-      {trending.status === 'loading' && <Spinner label="Loading trending games" />}
+      {trending.status === 'loading' && <CardsLoading label="Loading trending games" />}
       {trending.status === 'error' && <ErrorMessage error={trending.error} onRetry={trending.retry} />}
       {trending.status === 'success' &&
         (trending.data.games.length === 0 ? (
@@ -97,7 +98,7 @@ function RankChange({ change }: { change: number | null }) {
 
 function TrendingCard({ game }: { game: TrendingGame }) {
   return (
-    <li>
+    <GameHover game={game}>
       <Link to={`/games/${game.appId}`} className="trending-card">
         <div className="trending-image">
           <img src={game.headerImageUrl} alt="" loading="lazy" width={460} height={215} />
@@ -118,6 +119,6 @@ function TrendingCard({ game }: { game: TrendingGame }) {
           )}
         </div>
       </Link>
-    </li>
+    </GameHover>
   )
 }

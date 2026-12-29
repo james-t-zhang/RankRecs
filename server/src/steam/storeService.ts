@@ -23,7 +23,7 @@ export interface RawStoreItem {
   reviews?: {
     summary_filtered?: { review_count?: number; percent_positive?: number; review_score_label?: string };
   };
-  best_purchase_option?: { formatted_final_price?: string };
+  best_purchase_option?: { formatted_final_price?: string; final_price_in_cents?: string };
   /** With `tags` requested: top user tags, most voted first. */
   tagids?: number[];
   categories?: {
@@ -58,6 +58,14 @@ export function mapReviews(item: RawStoreItem): ReviewSummary | null {
   return { label: r.review_score_label, percentPositive: r.percent_positive, count: r.review_count };
 }
 
+/** Price in cents: 0 for free games, null when there is nothing to buy. */
+export function priceCentsOf(item: RawStoreItem): number | null {
+  if (item.is_free) return 0;
+  const raw = item.best_purchase_option?.final_price_in_cents;
+  const cents = raw === undefined ? NaN : Number(raw);
+  return Number.isFinite(cents) ? cents : null;
+}
+
 export function mapStoreSearchItem(item: RawStoreItem): GameSearchResult | null {
   if (item.type !== ITEM_TYPE_GAME || item.visible === false || typeof item.id !== 'number' || !item.name) {
     return null;
@@ -67,6 +75,7 @@ export function mapStoreSearchItem(item: RawStoreItem): GameSearchResult | null 
     name: item.name,
     imageUrl: assetUrl(item, item.assets?.small_capsule),
     price: item.is_free ? 'Free to Play' : (item.best_purchase_option?.formatted_final_price ?? null),
+    priceCents: priceCentsOf(item),
     reviews: mapReviews(item),
     platforms: {
       windows: !!item.platforms?.windows,

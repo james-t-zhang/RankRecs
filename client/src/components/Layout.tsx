@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { useLayoutEffect, useRef, type MouseEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Onboarding } from './Onboarding'
 import { useScrollRestoration } from '../lib/scroll'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ThemeToggle } from './ThemeToggle'
 import { BetaWall } from './BetaWall'
-import { Spinner } from './Status'
+import { Loading } from './Status'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useAsync } from '../lib/hooks'
@@ -62,6 +63,28 @@ function useNavIndicator(pathname: string, shown: boolean) {
   return { navRef, indicatorRef }
 }
 
+/** The menu tab a path belongs to, or -1 for pages outside the menu (a game's page). */
+function navIndexOf(pathname: string): number {
+  return NAV_ITEMS.findIndex((item) =>
+    item.to === '/' ? pathname === '/' : pathname === item.to || pathname.startsWith(`${item.to}/`),
+  )
+}
+
+/**
+ * Tells the page transition (see ::view-transition in index.css) which way to slide, and turns
+ * its styles on until it finishes (so they leave the theme wipe alone). Moving
+ * right along the menu slides pages right, moving left slides them left, and from a page
+ * outside the menu they only fade.
+ */
+function setPageDirection(from: number, to: number) {
+  document.documentElement.dataset.pageDirection = from === -1 ? 'none' : to > from ? 'right' : 'left'
+}
+
+/** A left click with no modifier keys: ctrl-click and friends still open a new tab. */
+function isPlainClick(event: MouseEvent) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}
+
 /**
  * During the private beta (the server has invite codes) signed-out visitors only get the sign-in
  * wall; the API refuses them anything else anyway. Sign-in callbacks and the privacy and terms
@@ -73,7 +96,12 @@ function useBetaWall(pathname: string): 'wall' | 'pending' | null {
   const { state } = useAuth()
   const signedOut =
     state.status === 'signedOut' && !pathname.startsWith('/auth/callback/') && !OPEN_PATHS.has(pathname)
-  const providers = useAsync(signedOut ? 'providers' : null, (signal) => api.auth.providers(signal), { cache: true })
+  // Fetched for everyone once sign-in is known: the Account page lists the same sign-in options,
+  // and having them ready keeps its buttons from popping in as the page slides in.
+  const providers = useAsync(state.status === 'loading' ? null : 'providers', (signal) => api.auth.providers(signal), {
+    cache: true,
+  })
+  if (!signedOut) return null
   if (providers.status === 'loading') return 'pending'
   return providers.status === 'success' && providers.data.inviteOnly ? 'wall' : null
 }
@@ -81,8 +109,10 @@ function useBetaWall(pathname: string): 'wall' | 'pending' | null {
 /** App shell: top bar on desktop, bottom tab bar on mobile (see index.css). */
 export function Layout() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const wall = useBetaWall(pathname)
   const { navRef, indicatorRef } = useNavIndicator(pathname, !wall)
+  const activeIndex = navIndexOf(pathname)
   useScrollRestoration()
 
   return (
@@ -94,8 +124,22 @@ export function Layout() {
         {!wall && (
         <nav ref={navRef} className="nav" aria-label="Main">
           <span ref={indicatorRef} className="nav-indicator" aria-hidden="true" />
-          {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to === '/'} className="nav-link">
+          {NAV_ITEMS.map((item, index) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className="nav-link"
+              onClick={(event) => {
+                if (index === activeIndex || !isPlainClick(event) || !document.startViewTransition) return
+                event.preventDefault()
+                setPageDirection(activeIndex, index)
+                const transition = document.startViewTransition(() => flushSync(() => navigate(item.to)))
+                // Done sliding: drop the direction, which also switches the slide styles off.
+                const clear = () => delete document.documentElement.dataset.pageDirection
+                transition.finished.then(clear, clear)
+              }}
+            >
               <span className="nav-icon" aria-hidden="true">
                 {item.icon}
               </span>
@@ -108,7 +152,7 @@ export function Layout() {
       </header>
       <main className="content">
         <ErrorBoundary key={pathname}>
-          {wall === 'wall' ? <BetaWall /> : wall === 'pending' ? <Spinner /> : <Outlet />}
+          {wall === 'wall' ? <BetaWall /> : wall === 'pending' ? <Loading /> : <Outlet />}
         </ErrorBoundary>
       </main>
       <Onboarding />

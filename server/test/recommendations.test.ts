@@ -30,7 +30,7 @@ const BALATRO = 2379780;
 
 // Steam tag ids (made up) and which games carry them, most voted first.
 const TAG_IDS = { Platformer: 1, RPG: 2, Puzzle: 4, 'Visual Novel': 5, 'Card Game': 6 } as const;
-const TAGS: Record<number, number[]> = { [MAPLE]: [TAG_IDS.Platformer, TAG_IDS.RPG] };
+const TAGS: Record<number, number[]> = { [MAPLE]: [TAG_IDS.Platformer, TAG_IDS.RPG], [APEX]: [TAG_IDS['Card Game']] };
 /** Popular games per tag, as IStoreQueryService/Query returns them. */
 const POPULAR: Record<number, number[]> = {
   [TAG_IDS.Platformer]: [MAPLE, SILKSONG],
@@ -64,7 +64,7 @@ const storeItem = (id: number) => ({
   name: NAMES[id],
   visible: true,
   assets: { asset_url_format: `steam/apps/${id}/\${FILENAME}`, small_capsule: 'capsule.jpg', header: 'header.jpg' },
-  best_purchase_option: { formatted_final_price: '$9.99' },
+  best_purchase_option: { formatted_final_price: '$9.99', final_price_in_cents: '999' },
   tagids: TAGS[id],
   reviews: POSITIVE[id]
     ? { summary_filtered: { review_count: 500, percent_positive: POSITIVE[id], review_score_label: 'Positive' } }
@@ -199,6 +199,8 @@ describe.skipIf(!hasDb)('GET /api/recommendations', () => {
       [APEX, 'steam', null],
       [ROB_RUN, 'steam', null],
     ]);
+    // Price and genres come along for the page's filters.
+    expect(cs2.recommendations[1]).toMatchObject({ price: '$9.99', priceCents: 999, genres: ['Card Game'] });
     expect(cs2.recommendations[0]!.headerImageUrl).toBe(
       `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${DEADLOCK}/header.jpg`,
     );

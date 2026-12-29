@@ -13,6 +13,7 @@ const response: GameSearchResponse = {
       name: 'MapleStory',
       imageUrl: '',
       price: 'Free to Play',
+    priceCents: 2499,
       reviews: { label: 'Mixed', percentPositive: 60, count: 16769 },
       platforms: { windows: true, mac: false, linux: false },
     },

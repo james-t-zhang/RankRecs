@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { RankAction } from '../components/RankAction'
 import { ReviewBadge } from '../components/ReviewBadge'
-import { EmptyState, ErrorMessage, Spinner } from '../components/Status'
+import { EmptyState, ErrorMessage, Loading } from '../components/Status'
 import { api } from '../lib/api'
 import { useAsync } from '../lib/hooks'
 
@@ -36,7 +36,7 @@ export function GameDetail() {
           The link doesn’t point to a Steam game. Search for it by name instead.
         </EmptyState>
       )}
-      {game.status === 'loading' && <Spinner label="Loading game" />}
+      {game.status === 'loading' && <Loading label="Loading game" image lines={5} />}
       {game.status === 'error' && (
         <ErrorMessage error={game.error} onRetry={game.retry}>
           <Link to="/" className="button button-secondary">

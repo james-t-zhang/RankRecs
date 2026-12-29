@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { FormAction } from '../components/Form'
 import { describedBy } from '../lib/aria'
-import { ErrorMessage, Spinner } from '../components/Status'
+import { ErrorMessage, Loading } from '../components/Status'
 import { api } from '../lib/api'
 import { useAsync, useViewState } from '../lib/hooks'
 
@@ -79,7 +79,7 @@ export function Players() {
           </FormAction>
         </form>
 
-        {profile.status === 'loading' && <Spinner label="Loading profile" />}
+        {profile.status === 'loading' && <Loading label="Loading profile" />}
         {profile.status === 'error' && <ErrorMessage error={profile.error} onRetry={profile.retry} />}
         {profile.status === 'success' && <ProfileView key={profile.data.player.steamId} {...profile.data} />}
       </div>

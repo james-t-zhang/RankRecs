@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { Dialog } from '../components/Dialog'
 import { ReviewForm } from '../components/ReviewForm'
 import { ScoreCircle } from '../components/ScoreCircle'
-import { EmptyState, ErrorMessage, Spinner } from '../components/Status'
+import { EmptyState, ErrorMessage, Loading, RowsLoading } from '../components/Status'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useAsync } from '../lib/hooks'
@@ -15,7 +15,7 @@ export function Rankings() {
   return (
     <section className="page">
       <div className="page-title-row">
-        <h1>Your rankings</h1>
+        <h1>Your Rankings</h1>
         <ScoreHelp />
         {state.status === 'signedIn' && (
           <Link to="/rankings/setup" className="button button-secondary title-action">
@@ -26,7 +26,7 @@ export function Rankings() {
       <p className="muted">
         Rank games by picking a favorite in head-to-head matchups. Each game gets a score out of 100.
       </p>
-      {state.status === 'loading' && <Spinner />}
+      {state.status === 'loading' && <Loading />}
       {state.status === 'signedOut' && (
         <EmptyState
           title="Sign in to start ranking"
@@ -130,7 +130,7 @@ function RankingList() {
   const [editing, setEditing] = useState<RankedGame | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
 
-  if (rankings.status === 'loading' || rankings.status === 'idle') return <Spinner label="Loading your rankings" />
+  if (rankings.status === 'loading' || rankings.status === 'idle') return <RowsLoading label="Loading your rankings" />
   if (rankings.status === 'error') return <ErrorMessage error={rankings.error} onRetry={rankings.retry} />
 
   const list = rankings.data.rankings.map((r) => edits[r.appId] ?? r)

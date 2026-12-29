@@ -2,12 +2,15 @@ import type { BrowseResponse, DiscoverRow, Genre, RecommendationRow, Recommended
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Carousel } from '../components/Carousel'
+import { FilterButton } from '../components/FilterDialog'
+import { GameHover } from '../components/GamePreview'
 import { HoverHelp } from '../components/HoverHelp'
 import { ReviewBadge } from '../components/ReviewBadge'
-import { ErrorMessage, Spinner } from '../components/Status'
+import { CardsLoading, ErrorMessage, Loading } from '../components/Status'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useAsync } from '../lib/hooks'
+import { GENRES, matchesGenre, matchesPrice, NO_FILTERS, type Filters } from '../lib/filters'
 
 const numberFormat = new Intl.NumberFormat()
 const timeFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -24,15 +27,51 @@ export function ForYou() {
     { cache: true },
   )
 
+  // Plain state, so the filters reset whenever the page is left.
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const personal = recs.status === 'success' && recs.data.basedOn !== null ? recs.data : null
+  const browsing = state.status === 'signedOut' || (recs.status === 'success' && recs.data.basedOn === null)
+
+  // Personal picks are filtered here, so only genres they have are offered. Browsing asks the
+  // server for any genre, up to 5 at once.
+  const genreOptions = personal
+    ? GENRES.filter((genre) =>
+        [...personal.rows.flatMap((r) => r.recommendations), ...personal.discover.flatMap((r) => r.games)].some(
+          (game) => game.genres.includes(genre),
+        ),
+      )
+    : GENRES
+  const keep = (game: RecommendedGame) => matchesGenre(game, filters.genres) && matchesPrice(game, filters.prices)
+  const rows = personal
+    ? personal.rows
+        .map((row) => ({ ...row, recommendations: row.recommendations.filter(keep) }))
+        .filter((row) => row.recommendations.length > 0)
+    : []
+  const discover = personal
+    ? personal.discover.map((row) => ({ ...row, games: row.games.filter(keep) })).filter((row) => row.games.length > 0)
+    : []
+
   return (
     <section className="page">
-      <h1>For You</h1>
+      <div className="page-title-row">
+        <h1>For You</h1>
+        {(personal || browsing) && (
+          <FilterButton
+            filters={filters}
+            onChange={setFilters}
+            genres={genreOptions}
+            maxGenres={personal ? undefined : 5}
+          />
+        )}
+      </div>
 
-      {(state.status === 'loading' || recs.status === 'loading') && <Spinner label="Finding games for you" />}
+      {(state.status === 'loading' || recs.status === 'loading') && <CardsLoading label="Finding games for you" />}
       {recs.status === 'error' && <ErrorMessage error={recs.error} onRetry={recs.retry} />}
 
       {state.status === 'signedOut' && (
         <Browse
+          filters={filters}
+          onClearFilters={() => setFilters(NO_FILTERS)}
           note={
             <>
               <Link to="/account">Sign in</Link> and connect Steam for picks based on the games you play.
@@ -44,6 +83,8 @@ export function ForYou() {
       {recs.status === 'success' &&
         (recs.data.basedOn === null ? (
           <Browse
+            filters={filters}
+            onClearFilters={() => setFilters(NO_FILTERS)}
             note={
               <>
                 <Link to="/account">Connect Steam</Link> or rank a few games for picks based on what you play. Steam
@@ -56,18 +97,21 @@ export function ForYou() {
             <h2 className="recs-section-title">
               {recs.data.basedOn === 'library' ? 'Because you play…' : 'Because you ranked…'}
             </h2>
+            {rows.length === 0 && discover.length === 0 && (
+              <NoMatches onClear={() => setFilters(NO_FILTERS)} />
+            )}
             <div className="recs">
-              {recs.data.rows.map((row) => (
+              {rows.map((row) => (
                 <RecommendationRowView key={`${row.game.appId}:${row.genre ?? ''}`} row={row} />
               ))}
             </div>
 
-            {recs.data.discover.length > 0 && (
+            {discover.length > 0 && (
               <>
                 <h2 className="recs-section-title">Discover</h2>
                 <p className="recs-section-hint muted">Well-reviewed games from genres you rarely play.</p>
                 <div className="recs">
-                  {recs.data.discover.map((row) => (
+                  {discover.map((row) => (
                     <DiscoverRowView key={row.genre} row={row} />
                   ))}
                 </div>
@@ -76,6 +120,17 @@ export function ForYou() {
           </>
         ))}
     </section>
+  )
+}
+
+function NoMatches({ onClear }: { onClear: () => void }) {
+  return (
+    <p className="muted no-matches">
+      No recommendations match these filters.{' '}
+      <button type="button" className="link-button" onClick={onClear}>
+        Clear filters
+      </button>
+    </p>
   )
 }
 
@@ -141,7 +196,7 @@ const SOURCE_TEXT: Record<RecommendedGame['source'], (game: RecommendedGame) => 
 
 function RecommendationCard({ game }: { game: RecommendedGame }) {
   return (
-    <li>
+    <GameHover game={game}>
       <Link to={`/games/${game.appId}`} className="trending-card">
         <div className="trending-image">
           <img src={game.headerImageUrl} alt="" loading="lazy" width={460} height={215} />
@@ -159,16 +214,16 @@ function RecommendationCard({ game }: { game: RecommendedGame }) {
           )}
         </div>
       </Link>
-    </li>
+    </GameHover>
   )
 }
 
 /**
- * Rising games, or popular games in the chosen genres. The filter is plain state, so it resets
- * whenever the page is left.
+ * Rising games, or popular games in the chosen genres (asked of the server), narrowed to the
+ * chosen prices (here).
  */
-function Browse({ note }: { note: ReactNode }) {
-  const [genres, setGenres] = useState<Genre[]>([])
+function Browse({ note, filters, onClearFilters }: { note: ReactNode; filters: Filters; onClearFilters: () => void }) {
+  const genres = filters.genres
   const browse = useAsync(`browse:${genres.join(',')}`, (signal) => api.browse(genres, signal), { cache: true })
 
   // The last results stay on screen (fading out) while a new filter loads, then the new ones fade in.
@@ -177,8 +232,7 @@ function Browse({ note }: { note: ReactNode }) {
   if (browse.status === 'success' && shown?.data !== browse.data) setShown({ data: browse.data, genres })
   const leaving = browse.status === 'loading' && shown !== null
 
-  const toggle = (genre: Genre) =>
-    setGenres((current) => (current.includes(genre) ? current.filter((g) => g !== genre) : [...current, genre]))
+  const games = shown ? shown.data.games.filter((game) => matchesPrice(game, filters.prices)) : []
 
   const subtitle =
     shown === null
@@ -196,35 +250,12 @@ function Browse({ note }: { note: ReactNode }) {
         <GenreHelp />
       </p>
 
-      {shown && (
-        <div className="chip-group browse-genres" role="group" aria-label="Genres">
-          <span className="chip-label">Genres</span>
-          {shown.data.genres.map((genre) => (
-            <button
-              key={genre}
-              type="button"
-              className="chip"
-              aria-pressed={genres.includes(genre)}
-              disabled={!genres.includes(genre) && genres.length >= 5}
-              onClick={() => toggle(genre)}
-            >
-              {genre}
-            </button>
-          ))}
-          {genres.length > 0 && (
-            <button type="button" className="chip chip-clear" onClick={() => setGenres([])}>
-              Clear
-            </button>
-          )}
-        </div>
-      )}
-
       <section className="trending" aria-labelledby="browse-title">
         <div className="section-header">
           <h2 id="browse-title">{shown && shown.genres.length > 0 ? 'By genre' : 'Rising now'}</h2>
           {subtitle && <span className="muted">{subtitle}</span>}
         </div>
-        {browse.status === 'loading' && !shown && <Spinner label="Loading games" />}
+        {browse.status === 'loading' && !shown && <CardsLoading />}
         {browse.status === 'error' && <ErrorMessage error={browse.error} onRetry={browse.retry} />}
         {browse.status !== 'error' && shown && (
           <div className="browse-results" aria-busy={leaving}>
@@ -232,9 +263,11 @@ function Browse({ note }: { note: ReactNode }) {
             <div key={shown.genres.join(',')} className={`browse-set${leaving ? ' is-leaving' : ''}`}>
               {shown.data.games.length === 0 ? (
                 <p className="muted">Nothing here right now. Try other genres, or check back in a few hours.</p>
+              ) : games.length === 0 ? (
+                <NoMatches onClear={onClearFilters} />
               ) : (
                 <ol className="trending-grid">
-                  {shown.data.games.map((game) => (
+                  {games.map((game) => (
                     <BrowseCard key={game.appId} game={game} />
                   ))}
                 </ol>
@@ -242,7 +275,7 @@ function Browse({ note }: { note: ReactNode }) {
             </div>
             {leaving && (
               <div className="browse-pending">
-                <Spinner label="Loading games" />
+                <Loading label="Loading games" />
               </div>
             )}
           </div>
@@ -260,7 +293,7 @@ function BrowseCard({ game }: { game: RisingGame }) {
         ? `${numberFormat.format(game.players)} at peak this week`
         : null
   return (
-    <li>
+    <GameHover game={game}>
       <Link to={`/games/${game.appId}`} className="trending-card">
         <div className="trending-image">
           <img src={game.headerImageUrl} alt="" loading="lazy" width={460} height={215} />
@@ -279,6 +312,6 @@ function BrowseCard({ game }: { game: RisingGame }) {
           )}
         </div>
       </Link>
-    </li>
+    </GameHover>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { Spinner } from '../components/Status'
+import { Loading } from '../components/Status'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { callbackUrl, takePendingRedirect, type RedirectProvider } from '../lib/oauth'
@@ -67,7 +67,7 @@ export function AuthCallback() {
           </Link>
         </div>
       ) : (
-        <Spinner label={`Finishing ${isRedirectProvider(provider) ? NAMES[provider] : ''} sign-in`} />
+        <Loading label={`Finishing ${isRedirectProvider(provider) ? NAMES[provider] : ''} sign-in`} />
       )}
     </section>
   )

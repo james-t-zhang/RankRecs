@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { TrendingGame, TrendingResponse } from '@rankrecs/shared'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { clearAsyncCache } from '../lib/hooks'
@@ -12,6 +12,7 @@ const game = (rank: number): TrendingGame => ({
   imageUrl: '',
   headerImageUrl: '',
   price: 'Free to Play',
+  priceCents: 2499,
   reviews: null,
   platforms: { windows: true, mac: false, linux: false },
   rank,
@@ -20,7 +21,7 @@ const game = (rank: number): TrendingGame => ({
 })
 
 // jsdom has no layout or IntersectionObserver: capture the observer so the test can "scroll".
-let reachBottom: () => void
+let reachBottom: (() => void) | undefined
 class FakeObserver {
   private callback: IntersectionObserverCallback
   constructor(callback: IntersectionObserverCallback) {
@@ -34,6 +35,7 @@ class FakeObserver {
 }
 
 beforeEach(() => {
+  reachBottom = undefined
   clearAsyncCache()
   const trending: TrendingResponse = { updatedAt: '2026-12-16T00:00:00.000Z', games: Array.from({ length: 30 }, (_, i) => game(i + 1)) }
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(trending)))
@@ -54,13 +56,15 @@ it('reveals four more rows each time the list nears the bottom, then says it has
     </MemoryRouter>,
   )
   await screen.findByText('Game 12')
+  // The observer starts in an effect, which can land just after the first paint.
+  await waitFor(() => expect(reachBottom).toBeDefined())
   expect(screen.getAllByRole('listitem')).toHaveLength(12)
   expect(screen.queryByText(/top 30 this week/)).toBeNull()
 
-  act(() => reachBottom())
+  act(() => reachBottom!())
   expect(screen.getAllByRole('listitem')).toHaveLength(24)
 
-  act(() => reachBottom())
+  act(() => reachBottom!())
   expect(screen.getAllByRole('listitem')).toHaveLength(30)
   expect(screen.getByText('That’s the top 30 this week.')).toBeTruthy()
 })

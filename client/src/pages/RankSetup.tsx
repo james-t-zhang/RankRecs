@@ -2,7 +2,7 @@ import type { LibraryGame, PlayMode } from '@rankrecs/shared'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { RankSession, type RankCandidate } from '../components/RankSession'
-import { EmptyState, ErrorMessage, Spinner } from '../components/Status'
+import { EmptyState, ErrorMessage, Loading, RowsLoading } from '../components/Status'
 import { api, ApiRequestError } from '../lib/api'
 import { useAuth } from '../lib/authContext'
 import { useAsync, useViewState } from '../lib/hooks'
@@ -68,7 +68,7 @@ export function RankSetup() {
   return (
     <section className="page">
       <h1>Rankings: Setup</h1>
-      {state.status === 'loading' && <Spinner />}
+      {state.status === 'loading' && <Loading />}
       {state.status === 'signedOut' && (
         <EmptyState
           title="Sign in to set up your rankings"
@@ -118,7 +118,7 @@ function LibraryPicker() {
   const [queue, setQueue] = useState<RankCandidate[] | null>(null)
   const [now] = useState(() => Date.now())
 
-  if (library.status === 'loading' || library.status === 'idle') return <Spinner label="Loading your Steam library" />
+  if (library.status === 'loading' || library.status === 'idle') return <RowsLoading label="Loading your Steam library" />
   if (library.status === 'error') {
     const notLinked = library.error instanceof ApiRequestError && library.error.code === 'steam_not_linked'
     return (

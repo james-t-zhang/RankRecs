@@ -6,7 +6,7 @@ import { invalidateAsync } from '../lib/hooks'
 import { Dialog } from './Dialog'
 import { ReviewForm } from './ReviewForm'
 import { ScoreCircle } from './ScoreCircle'
-import { Spinner } from './Status'
+import { Loading } from './Status'
 
 /** A game waiting to be ranked. */
 export interface RankCandidate {
@@ -309,7 +309,7 @@ function CompareStage({ phase, game, onAnswer, onUndo, onRetry }: CompareStagePr
           </div>
         </div>
       ) : !q ? (
-        <Spinner label="Finding the next comparison" />
+        <Loading label="Finding the next comparison" />
       ) : (
         <div className="compare-sides">
           <button type="button" className="compare-side compare-worse" onClick={() => onAnswer('worse')}>
