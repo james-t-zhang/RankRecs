@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { AuthProviders } from '@rankrecs/shared'
+import type { AuthProviders, TrendingResponse } from '@rankrecs/shared'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,6 +70,30 @@ describe('private beta wall', () => {
     expect(await screen.findByLabelText('Find a game')).toBeTruthy()
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Welcome to RankRecs' })).toBeNull()
+  })
+
+  it('sends the saved sign-in with the first requests after a reload', async () => {
+    localStorage.setItem('rankrecs.session', 't'.repeat(43))
+    const providers: AuthProviders = { google: null, steam: true, inviteOnly: true, discord: null }
+    const trending: TrendingResponse = { updatedAt: '2026-12-16T00:00:00.000Z', games: [] }
+    // Like the beta API: everything but sign-in needs the token.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = String(input)
+        if (path === '/api/auth/providers') return Response.json(providers)
+        const auth = new Headers(init?.headers).get('Authorization')
+        if (!auth) return Response.json({ error: { code: 'unauthorized', message: 'Sign in to continue' } }, { status: 401 })
+        if (path === '/api/auth/me') return Response.json(testUser())
+        if (path.startsWith('/api/games/trending')) return Response.json(trending)
+        return Response.json({ error: { code: 'not_found', message: 'nope' } }, { status: 404 })
+      }),
+    )
+    renderApp()
+
+    expect(await screen.findByRole('heading', { name: 'Trending on Steam' })).toBeTruthy()
+    await screen.findByText(/updated Dec 16/)
+    expect(screen.queryByText('Sign in to continue')).toBeNull()
   })
 
   it('stays open to everyone when sign-up is open', async () => {

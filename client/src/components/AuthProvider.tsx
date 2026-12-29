@@ -26,15 +26,18 @@ function writeToken(token: string | null) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>(() =>
-    readToken() ? { status: 'loading', user: null } : { status: 'signedOut', user: null },
-  )
+  const [state, setState] = useState<AuthState>(() => {
+    const token = readToken()
+    // Attach the saved token before any page renders: pages start loading in their own effects,
+    // which React runs before this component's, so setting it in the effect below is too late.
+    if (token) setAuthToken(token)
+    return token ? { status: 'loading', user: null } : { status: 'signedOut', user: null }
+  })
 
-  // Restore a saved session on load.
+  // Check the saved session is still valid.
   useEffect(() => {
     const token = readToken()
     if (!token) return
-    setAuthToken(token)
     const controller = new AbortController()
     api.auth.me(controller.signal).then(
       (user) => setState({ status: 'signedIn', user }),
