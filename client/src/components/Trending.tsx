@@ -1,11 +1,19 @@
 import type { TrendingGame } from '@rankrecs/shared'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { api } from '../lib/api'
 import { useAsync, useViewState } from '../lib/hooks'
 import { ReviewBadge } from './ReviewBadge'
 import { ErrorMessage, Spinner } from './Status'
 
-const INITIAL_COUNT = 12
+/** Rows shown at first, and added each time the list nears the bottom of the screen. */
+const ROWS_PER_BATCH = 4
+
+/** How many cards fill one row right now (the grid's column count follows the screen width). */
+function columnsOf(grid: HTMLElement | null): number {
+  if (!grid) return 3
+  return Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length)
+}
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -13,8 +21,31 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nume
 /** Steam's weekly most-played games, shown on the home page while not searching. */
 export function Trending() {
   const trending = useAsync('trending', (signal) => api.getTrending(signal), { cache: true })
-  // Remembered per history entry, so coming back from a game keeps the full list open.
-  const [showAll, setShowAll] = useViewState('trending-all', false)
+  // Remembered per history entry, so coming back from a game keeps as many cards open as before.
+  const [shown, setShown] = useViewState('trending-shown', 0)
+  const gridRef = useRef<HTMLOListElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const total = trending.status === 'success' ? trending.data.games.length : 0
+  // Until the grid is measured, start with 4 rows of 3 (the desktop layout).
+  const count = Math.min(total, shown || ROWS_PER_BATCH * 3)
+
+  // Infinite scroll: the whole chart is already loaded, so this only reveals more cards. It starts
+  // well before the end of the list comes into view, so there's never anything to wait for.
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (!sentinel || count >= total || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return
+        const columns = columnsOf(gridRef.current)
+        // Grow by whole rows, rounding up any partial row from before a resize.
+        setShown(Math.min(total, Math.ceil(count / columns) * columns + ROWS_PER_BATCH * columns))
+      },
+      { rootMargin: '0px 0px 800px 0px' },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [count, total, setShown])
 
   return (
     <section className="trending" aria-labelledby="trending-title">
@@ -34,15 +65,15 @@ export function Trending() {
           </p>
         ) : (
           <>
-            <ol className="trending-grid">
-              {(showAll ? trending.data.games : trending.data.games.slice(0, INITIAL_COUNT)).map((game) => (
+            <ol className="trending-grid" ref={gridRef}>
+              {trending.data.games.slice(0, count).map((game) => (
                 <TrendingCard key={game.appId} game={game} />
               ))}
             </ol>
-            {trending.data.games.length > INITIAL_COUNT && (
-              <button type="button" className="button button-secondary show-more" onClick={() => setShowAll(!showAll)}>
-                {showAll ? 'Show fewer' : `Show all ${trending.data.games.length}`}
-              </button>
+            {count < total ? (
+              <div ref={sentinelRef} aria-hidden="true" />
+            ) : (
+              <p className="muted trending-end">That’s the top {total} this week.</p>
             )}
           </>
         ))}
