@@ -1,0 +1,14 @@
+{
+  "name": "rankrecs-icons",
+  "private": true,
+  "description": "Scripts that generate the RankRecs icons. Not part of the app build.",
+  "scripts": {
+    "trophy": "node trophy/build.cjs . ../../client/public/favicon-trophy.svg 0.75 34.8 10",
+    "minimal": "node -e \"process.env.NUDGE='0.75'; require('child_process').execFileSync(process.execPath, ['minimal/build.cjs', '.', '../../client/public/favicon.svg', '0.55', '50'], { stdio: 'inherit' })\""
+  },
+  "dependencies": {
+    "@fontsource/anton": "^4.5.9",
+    "clipper-lib": "^6.4.2",
+    "opentype.js": "^1.3.4"
+  }
+}
