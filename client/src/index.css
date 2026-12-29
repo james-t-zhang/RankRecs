@@ -415,6 +415,23 @@ button {
   text-align: center;
 }
 
+.feedback {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.feedback h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.feedback p {
+  margin: 0 0 1rem;
+}
+
 .legal-links {
   margin-top: 1.5rem;
   text-align: center;
