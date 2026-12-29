@@ -1,0 +1,11 @@
+// Cloudflare Workers static assets: serves the built client (no server code). Built and deployed
+// by Workers Builds on every push: build command `npm run build -w client`, deploy `npx wrangler deploy`.
+{
+  "name": "rankrecs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./client/dist",
+    // Client-side routes (/rankings, /games/123) all load index.html.
+    "not_found_handling": "single-page-application"
+  }
+}
