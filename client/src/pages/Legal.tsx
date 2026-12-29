@@ -75,8 +75,9 @@ export function Privacy() {
 
       <h2>Deleting your data</h2>
       <p>
-        Email <Contact /> from the address on your account (or tell us your Steam profile if you signed in with
-        Steam) and we’ll delete your account, rankings and sign-in data within 30 days.
+        Delete your account any time from the Account page: your account, rankings, reviews and sign-in data are
+        removed right away. If you can’t sign in, email <Contact /> from the address on your account (or tell us your
+        Steam profile if you signed in with Steam) and we’ll delete it within 30 days.
       </p>
 
       <h2>Changes</h2>
@@ -118,7 +119,7 @@ export function Terms() {
 
       <h2>Leaving</h2>
       <p>
-        You can stop using RankRecs at any time and ask us to delete your data; see the{' '}
+        You can stop using RankRecs at any time and delete your account from the Account page; see the{' '}
         <Link to="/privacy">privacy page</Link>.
       </p>
 

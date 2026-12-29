@@ -50,7 +50,7 @@ export function setAuthToken(token: string | null) {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   signal?: AbortSignal
 }
@@ -132,6 +132,7 @@ export const api = {
     updatePreferences: (changes: UpdatePreferencesRequest) =>
       request<AuthUser>('/api/auth/me', { method: 'PATCH', body: changes }),
     signOut: () => request<void>('/api/auth/signout', { method: 'POST' }),
+    deleteAccount: () => request<void>('/api/auth/me', { method: 'DELETE' }),
     setPassword: (newPassword: string, currentPassword?: string) =>
       request<AuthUser>('/api/auth/password', { method: 'PUT', body: { newPassword, currentPassword } }),
   },

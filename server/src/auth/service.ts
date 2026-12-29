@@ -421,6 +421,14 @@ export function createAuthService({
       await db.session.deleteMany({ where: { id: sessionId } });
     },
 
+    /** Deletes the account: rankings and sessions go with it (cascade), and any email codes for its address. */
+    async deleteAccount(user: User): Promise<void> {
+      await db.$transaction([
+        ...(user.email ? [db.emailCode.deleteMany({ where: { email: user.email } })] : []),
+        db.user.delete({ where: { id: user.id } }),
+      ]);
+    },
+
     /**
      * Sets or changes the password. Changing one requires the current password.
      * Signs out every other device, in case the old password was compromised.

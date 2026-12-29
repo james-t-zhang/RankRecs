@@ -79,6 +79,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'signedOut', user: null })
   }, [])
 
-  const value = useMemo(() => ({ state, startSession, updateUser, signOut }), [state, startSession, updateUser, signOut])
+  // Unlike signOut, failures are thrown: the account must really be gone before we say so.
+  const deleteAccount = useCallback(async () => {
+    await api.auth.deleteAccount()
+    clearAsyncCache()
+    writeToken(null)
+    setAuthToken(null)
+    setState({ status: 'signedOut', user: null })
+  }, [])
+
+  const value = useMemo(
+    () => ({ state, startSession, updateUser, signOut, deleteAccount }),
+    [state, startSession, updateUser, signOut, deleteAccount],
+  )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

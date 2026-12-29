@@ -12,6 +12,8 @@ export interface AuthContextValue {
   startSession: (session: AuthSession) => void
   updateUser: (user: AuthUser) => void
   signOut: () => Promise<void>
+  /** Deletes the account on the server, then signs out. Throws if the server refuses. */
+  deleteAccount: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

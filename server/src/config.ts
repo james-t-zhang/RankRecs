@@ -30,6 +30,8 @@ export const config = {
   discordClientSecret: process.env.DISCORD_CLIENT_SECRET || null,
   /** Max auth requests (sign in, sign up, codes) per IP per 15 minutes. */
   authRateLimit: Number(process.env.AUTH_RATE_LIMIT) || 30,
+  /** Max API requests of any kind per IP per minute. A busy page makes about a dozen. */
+  apiRateLimit: Number(process.env.API_RATE_LIMIT) || 300,
   /**
    * Private beta: new accounts need an invite (`npm run invite`), and signed-out visitors get
    * nothing but sign-in. Unset: the app is open to everyone.

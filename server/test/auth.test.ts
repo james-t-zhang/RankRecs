@@ -540,6 +540,32 @@ describe.skipIf(!hasDb)('auth', () => {
     });
   });
 
+  describe('deleting an account', () => {
+    it('removes the account, its rankings, sessions and email codes, and frees the email', async () => {
+      const { token } = await createVerifiedAccount();
+      const user = await db.user.findUniqueOrThrow({ where: { email: NORMALIZED } });
+      await db.ranking.create({ data: { userId: user.id, appId: 620, position: 1 } });
+
+      expect((await request(app).delete('/api/auth/me')).status).toBe(401);
+      expect((await request(app).delete('/api/auth/me').set('Authorization', `Bearer ${token}`)).status).toBe(204);
+
+      expect(await db.user.count({ where: { id: user.id } })).toBe(0);
+      expect(await db.ranking.count({ where: { userId: user.id } })).toBe(0);
+      expect(await db.session.count({ where: { userId: user.id } })).toBe(0);
+      expect(await db.emailCode.count({ where: { email: NORMALIZED } })).toBe(0);
+      expect((await me(token)).status).toBe(401);
+      // The address can sign up again as a new account.
+      await createVerifiedAccount();
+    });
+
+    it('deletes accounts without an email (Steam)', async () => {
+      steamProfiles.set('gone', { steamId: '76561198000000099', displayName: 'Gone', avatarUrl: null });
+      const { token } = (await steamSignIn('gone')).body as { token: string };
+      expect((await request(app).delete('/api/auth/me').set('Authorization', `Bearer ${token}`)).status).toBe(204);
+      expect(await db.user.count({ where: { steamId: '76561198000000099' } })).toBe(0);
+    });
+  });
+
   it('rate limits auth endpoints per IP', async () => {
     const limited = createApp({ db, mailer, authRateLimit: 2 });
     const attempt = () => request(limited).post('/api/auth/signin').send({ email: EMAIL, password: 'x' });
@@ -661,6 +687,17 @@ describe.skipIf(!hasDb)('private beta invites', () => {
     const { token } = (await post('/api/auth/steam', { params: { 'openid.fake': 'gabe' } }, 'RankRecs-Beta-7Q4X')).body;
     // Past the gate: the unknown path now gets its usual 404.
     expect((await request(beta).get('/api/nope').set('Authorization', `Bearer ${token}`)).status).toBe(404);
+  });
+});
+
+describe('API rate limit', () => {
+  it('caps requests per IP on every route but the health check', async () => {
+    const limited = createApp({ db, mailer, google: null, steam: null, discord: null, apiRateLimit: 2 });
+    expect((await request(limited).get('/api/nope')).status).toBe(404);
+    expect((await request(limited).get('/api/auth/providers')).status).toBe(200);
+    const res = await request(limited).get('/api/nope');
+    expect([res.status, res.body.error.code]).toEqual([429, 'too_many_requests']);
+    expect((await request(limited).get('/api/health')).status).toBe(200);
   });
 });
 

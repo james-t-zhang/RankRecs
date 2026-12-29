@@ -1,6 +1,7 @@
 import type { ApiError } from '@rankrecs/shared';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { createDiscordExchanger, type DiscordExchanger } from './auth/discord';
 import { createGoogleVerifier, type GoogleVerifier } from './auth/google';
@@ -49,6 +50,8 @@ export interface AppOptions {
   /** Overrides Discord sign-in. Defaults to config.discordClientId/Secret. */
   discord?: { clientId: string; exchange: DiscordExchanger } | null;
   authRateLimit?: number;
+  /** Requests per IP per minute across the whole API. Defaults to config.apiRateLimit. */
+  apiRateLimit?: number;
 }
 
 /** Builds the Express app. Kept separate from index.ts so tests can use it without listening. */
@@ -101,6 +104,22 @@ export function createApp(options: AppOptions = {}) {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, steamApiKey: config.steamApiKey !== null });
   });
+  // A ceiling on every route past the health check, so one client can't flood the API or the
+  // Steam calls behind it. Sign-in routes have their own, stricter limit as well.
+  app.use(
+    '/api',
+    rateLimit({
+      windowMs: 60_000,
+      limit: options.apiRateLimit ?? config.apiRateLimit,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      handler: (_req, res) => {
+        res.status(429).json({
+          error: { code: 'too_many_requests', message: 'Too many requests. Slow down and try again in a minute.' },
+        } satisfies ApiError);
+      },
+    }),
+  );
   app.use(
     '/api/auth',
     authRouter(auth, options.authRateLimit ?? config.authRateLimit, {

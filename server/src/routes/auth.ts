@@ -101,6 +101,12 @@ export function authRouter(auth: AuthService, rateLimitPerWindow: number, provid
     res.status(204).end();
   });
 
+  // DELETE /api/auth/me -> 204, the account and everything in it is gone
+  router.delete('/me', limiter, async (_req, res) => {
+    await auth.deleteAccount(currentAuth(res).user);
+    res.status(204).end();
+  });
+
   // POST /api/auth/{google,steam,discord}/link, same bodies as sign-in -> updated user
   for (const provider of OAUTH_PROVIDERS) {
     router.post(`/${provider}/link`, limiter, async (req, res) => {

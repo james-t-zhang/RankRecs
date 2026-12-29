@@ -25,7 +25,9 @@ Built as a responsive web app (desktop and mobile) designed to be wrapped as a n
 - [x] Rankings page with comparison flow, reviews and hours played
 - [x] Import your library from the linked Steam account (Rankings Setup)
 - [x] Recommendations (For You): games loved by players with similar rankings, filled in from Steam's "More like this"
-- [ ] Deployment
+- [x] Deployment: client on Cloudflare Workers, API and Postgres on Railway, at [rankrecs.app](https://rankrecs.app)
+- [x] Beta readiness: invite-only sign-up, privacy and terms pages, account deletion, rate limits on every route
+- [ ] Closed beta testing: invites sent in waves, feedback from testers, fixes between waves
 - [ ] iOS and Android builds (Capacitor)
 
 ## Tech Stack
