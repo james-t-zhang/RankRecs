@@ -221,6 +221,11 @@ describe.skipIf(!hasDb)('rankings API', () => {
     const res = await request(app).patch('/api/auth/me').set(auth(token)).send({ onboardingDone: true, skipRankConfirmation: true });
     expect(res.body).toMatchObject({ onboardingDone: true, rankSetupPending: false, skipRankConfirmation: true });
     expect((await request(app).patch('/api/auth/me').set(auth(token)).send({ rankSetupPending: 'yes' })).status).toBe(400);
+
+    // Being shown as on RankRecs in Players lookups is off until chosen.
+    expect(res.body.discoverable).toBe(false);
+    const shown = await request(app).patch('/api/auth/me').set(auth(token)).send({ discoverable: true });
+    expect(shown.body.discoverable).toBe(true);
   });
 
   it('saves, edits and clears a review and typed-in hours', async () => {

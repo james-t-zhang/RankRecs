@@ -1389,6 +1389,66 @@ button {
   border-radius: 8px;
 }
 
+.profile-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Next to a looked-up player's name: on RankRecs (accent) or not listed (gray). */
+.rankrecs-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.5rem 0.1rem 0.3rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rankrecs-badge img {
+  border-radius: 3px;
+}
+
+.rankrecs-badge.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+}
+
+.rankrecs-badge.is-off {
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+.rankrecs-badge.is-off img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.profile-name {
+  flex-wrap: wrap;
+}
+
+/* The lookup button's label fades in when it switches between Look up and Try again. */
+.button-label-swap {
+  animation: hover-help-in 0.15s ease-out;
+}
+
+.privacy-settings {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+}
+
+.privacy-settings h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
 .library {
   list-style: none;
   margin: 0;
@@ -1504,20 +1564,6 @@ button {
 }
 
 /* ---------- Readability ---------- */
-
-/* Keep running text to a readable line length. */
-p,
-li,
-.field-hint {
-  max-width: 65ch;
-}
-
-/* Short centered lines span the full width, so they center on the page (or the grid above),
-   not within a 65ch box at the left. */
-.trending-end,
-.legal-links {
-  max-width: none;
-}
 
 .field-hint {
   display: block;

@@ -4,6 +4,8 @@ A Steam game ranking app. Instead of assigning scores by hand, you answer head-t
 
 Built as a responsive web app (desktop and mobile) designed to be wrapped as a native iOS and Android app.
 
+**Current version: Beta 1.0 (Basic).** See the [patch notes](CHANGELOG.md) for what's in each version.
+
 ## Features
 
 - **Trending games**: the home page shows Steam's weekly most-played games, with rank movement since last week and peak player counts.
@@ -28,6 +30,7 @@ Built as a responsive web app (desktop and mobile) designed to be wrapped as a n
 - [x] Deployment: client on Cloudflare Workers, API and Postgres on Railway, at [rankrecs.app](https://rankrecs.app)
 - [x] Beta readiness: invite-only sign-up, privacy and terms pages, account deletion, rate limits on every route
 - [ ] Closed beta testing: invites sent in waves, feedback from testers, fixes between waves
+- [ ] Beta 1.1 (Social): friends, player pages with favorites and achievements, customizable profiles
 - [ ] iOS and Android builds (Capacitor)
 
 ## Backups

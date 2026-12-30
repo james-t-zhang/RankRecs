@@ -134,7 +134,7 @@ export function createApp(options: AppOptions = {}) {
   // Before /api/games, whose /:appId would claim it.
   app.use('/api/games/browse', browseRouter(db));
   app.use('/api/games', gamesRouter);
-  app.use('/api/players', playersRouter);
+  app.use('/api/players', playersRouter(db));
   app.use('/api/rankings', rankingsRouter(auth, createRankingService(db)));
   app.use('/api/recommendations', recommendationsRouter(auth, createRecommender(db)));
 

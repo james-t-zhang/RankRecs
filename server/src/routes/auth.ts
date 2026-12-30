@@ -90,7 +90,7 @@ export function authRouter(auth: AuthService, rateLimitPerWindow: number, provid
     res.json(toAuthUser(currentAuth(res).user) satisfies AuthUser);
   });
 
-  // PATCH /api/auth/me { onboardingDone?, rankSetupPending?, skipRankConfirmation? }
+  // PATCH /api/auth/me { onboardingDone?, rankSetupPending?, skipRankConfirmation?, discoverable? }
   router.patch('/me', async (req, res) => {
     res.json((await auth.updatePreferences(currentAuth(res).user, req.body)) satisfies AuthUser);
   });

@@ -19,6 +19,7 @@ export function testUser(overrides: Partial<AuthUser> = {}): AuthUser {
     onboardingDone: true,
     rankSetupPending: false,
     skipRankConfirmation: false,
+    discoverable: false,
     ...overrides,
   }
 }

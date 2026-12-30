@@ -23,6 +23,7 @@ const user: AuthUser = {
   onboardingDone: true,
   rankSetupPending: false,
   skipRankConfirmation: false,
+  discoverable: false,
 }
 
 const game = {

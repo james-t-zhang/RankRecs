@@ -48,6 +48,7 @@ export function toAuthUser(user: User): AuthUser {
     onboardingDone: user.onboardingDone,
     rankSetupPending: user.rankSetupPending,
     skipRankConfirmation: user.skipRankConfirmation,
+    discoverable: user.discoverable,
   };
 }
 
@@ -454,7 +455,7 @@ export function createAuthService({
     async updatePreferences(user: User, input: unknown): Promise<AuthUser> {
       const body = (input ?? {}) as Record<string, unknown>;
       const data: UpdatePreferencesRequest = {};
-      for (const key of ['onboardingDone', 'rankSetupPending', 'skipRankConfirmation'] as const) {
+      for (const key of ['onboardingDone', 'rankSetupPending', 'skipRankConfirmation', 'discoverable'] as const) {
         if (body[key] === undefined) continue;
         if (typeof body[key] !== 'boolean') throw badRequest(`${key} must be true or false`);
         data[key] = body[key];

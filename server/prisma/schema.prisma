@@ -31,6 +31,8 @@ model User {
   rankSetupPending     Boolean   @default(false)
   /// Skip the score screen after each ranked game.
   skipRankConfirmation Boolean   @default(false)
+  /// Players lookups of the linked Steam account say it's on RankRecs. Off unless chosen.
+  discoverable         Boolean   @default(false)
   /// The private-beta invite the account was created with.
   inviteCode           String?
   invite               Invite?   @relation(fields: [inviteCode], references: [code], onDelete: SetNull)

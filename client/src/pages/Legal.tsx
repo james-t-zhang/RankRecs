@@ -54,6 +54,11 @@ export function Privacy() {
           To recommend games: your rankings are combined, anonymously, with other players’ to find games people with
           similar taste enjoy. Other players never see your list or your name.
         </li>
+        <li>
+          To show that you’re on RankRecs, only if you choose to: with “Show that I’m on RankRecs” turned on in your
+          Account, anyone who looks up your Steam profile on the Players page sees that you have an account. It starts
+          off, and while it’s off lookups show you as “Not listed”, the same as someone who never joined.
+        </li>
         <li>To email you sign-in and confirmation codes. We don’t send marketing email.</li>
       </ul>
 

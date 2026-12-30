@@ -11,7 +11,7 @@ import type {
   OAuthProvider,
   OAuthRequestBodies,
   OwnedGamesResponse,
-  PlayerSummary,
+  PlayerProfile,
   RankAnswer,
   RankCategory,
   RankedGame,
@@ -108,7 +108,7 @@ export const api = {
     get<BrowseResponse>(genres.length > 0 ? `/api/games/browse?genres=${encodeURIComponent(genres.join(','))}` : '/api/games/browse', signal),
   resolveProfile: (q: string, signal?: AbortSignal) =>
     get<ResolvedProfile>(`/api/players/resolve?q=${encodeURIComponent(q)}`, signal),
-  getPlayer: (steamId: string, signal?: AbortSignal) => get<PlayerSummary>(`/api/players/${steamId}`, signal),
+  getPlayer: (steamId: string, signal?: AbortSignal) => get<PlayerProfile>(`/api/players/${steamId}`, signal),
   getOwnedGames: (steamId: string, signal?: AbortSignal) =>
     get<OwnedGamesResponse>(`/api/players/${steamId}/games`, signal),
 

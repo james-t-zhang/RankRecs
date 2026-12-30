@@ -288,6 +288,15 @@ export interface PlayerSummary {
   isPublic: boolean;
 }
 
+/** A looked-up Steam profile, as the Players page shows it. */
+export interface PlayerProfile extends PlayerSummary {
+  /**
+   * A RankRecs account has this Steam account connected and lets lookups show it. False for
+   * everyone else, so it never reveals members who keep it private.
+   */
+  onRankRecs: boolean;
+}
+
 export interface ResolvedProfile {
   steamId: string;
 }
@@ -336,6 +345,8 @@ export interface AuthUser {
   rankSetupPending: boolean;
   /** Skip the score screen after each game and go straight to the next. */
   skipRankConfirmation: boolean;
+  /** Players lookups of the linked Steam account show that it's on RankRecs. */
+  discoverable: boolean;
 }
 
 /** PATCH /api/auth/me. Omitted fields are unchanged. */
@@ -343,6 +354,7 @@ export interface UpdatePreferencesRequest {
   onboardingDone?: boolean;
   rankSetupPending?: boolean;
   skipRankConfirmation?: boolean;
+  discoverable?: boolean;
 }
 
 /** Which sign-in methods the server has configured. */

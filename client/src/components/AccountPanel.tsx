@@ -482,6 +482,7 @@ function SignedIn({ user }: { user: AuthUser }) {
         </div>
       </div>
       <ConnectedAccounts user={user} />
+      <PrivacySettings user={user} />
       {user.email && <PasswordSettings user={user} />}
       {/* Kept apart from everything else so it isn't hit by accident. */}
       <div className="account-footer">
@@ -491,6 +492,52 @@ function SignedIn({ user }: { user: AuthUser }) {
         </button>
       </div>
     </>
+  )
+}
+
+/**
+ * Whether Players lookups of the user's Steam profile show that they're on RankRecs. Off by
+ * default. Rankings feed recommendations for others either way, without a name attached.
+ */
+function PrivacySettings({ user }: { user: AuthUser }) {
+  const { updateUser } = useAuth()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  function change(discoverable: boolean) {
+    setPending(true)
+    setError(null)
+    api.auth.updatePreferences({ discoverable }).then(
+      (updated) => {
+        updateUser(updated)
+        setPending(false)
+      },
+      () => {
+        setError('Couldn’t save that. Check your connection and try again.')
+        setPending(false)
+      },
+    )
+  }
+
+  return (
+    <section className="privacy-settings" aria-labelledby="privacy-title">
+      <h3 id="privacy-title">Privacy</h3>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={user.discoverable}
+          disabled={pending}
+          aria-describedby="privacy-hint"
+          onChange={(e) => change(e.target.checked)}
+        />
+        Show that I’m on RankRecs when someone looks up my Steam profile
+      </label>
+      <p id="privacy-hint" className="muted field-hint">
+        {user.hasSteam ? '' : 'Applies once you connect Steam. '}
+        Either way, your rankings help recommend games to other players, without your name.
+      </p>
+      <FormError message={error} />
+    </section>
   )
 }
 

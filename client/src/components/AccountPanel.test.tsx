@@ -23,6 +23,7 @@ const user: AuthUser = {
   onboardingDone: true,
   rankSetupPending: false,
   skipRankConfirmation: false,
+  discoverable: false,
 }
 const session: AuthSession = { token: 't'.repeat(43), expiresAt: '2027-01-15T00:00:00.000Z', user }
 

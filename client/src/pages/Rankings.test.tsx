@@ -24,6 +24,7 @@ const user: AuthUser = {
   onboardingDone: true,
   rankSetupPending: false,
   skipRankConfirmation: false,
+  discoverable: false,
 }
 
 const ranked = (appId: number, name: string, position: number, score: number, extra: Partial<RankedGame> = {}): RankedGame => ({
