@@ -24,8 +24,11 @@ The patch notes live in `CHANGELOG.md` at the repo root. They're written for pla
    - Write one line per change, in plain words, saying what the player can now do or see. Bold the feature name when it helps the reader scan.
    - Leave out refactors, tests and tooling unless they change something for players. Group them as one line under Behind the scenes if they matter.
    - Never include secrets, private emails, internal URLs or names of testers.
-5. Show the user the entry and wait for their approval before committing.
-6. After approval, commit it. Tag the release and push only when the user says so, then offer the GitHub release text: the same entry, with its heading as the release title.
+5. When the version is released (not while it's in development), update `README.md`:
+   - Change the "Current version" line under the intro to the new version and name, for example `**Current version: Beta 1.1 (Social).**`.
+   - Check off its item in the Roadmap, and add the next version there if the user has named it.
+6. Show the user the entry and the README changes, and wait for their approval before committing.
+7. After approval, commit them together. Tag the release and push only when the user says so, then offer the GitHub release text: the same entry, with its heading as the release title.
 
 ## Style
 
